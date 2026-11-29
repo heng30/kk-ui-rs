@@ -257,7 +257,7 @@ impl<'a> KkUi<'a> {
         self.rt.navigate_back(now)
     }
 
-    /// 设置之后的页面切换使用的转场效果。
+    /// 设置之后的页面切换与弹窗开合使用的过渡效果，见 [`TransitionKind`]。
     pub fn set_transition_kind(&mut self, kind: TransitionKind) {
         self.rt.transition_kind = kind;
     }

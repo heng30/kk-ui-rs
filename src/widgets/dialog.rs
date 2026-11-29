@@ -16,11 +16,10 @@ mod state;
 mod toast;
 
 use crate::gfx::{DrawMode, Frame};
-use crate::model::{EVENT_NONE, EventId, InputAction, InputEvent, MAX_BITS, PageType};
+use crate::model::{EVENT_NONE, EventId, InputAction, InputEvent, MAX_BITS};
 use crate::ui::{
-    BOOL_VALUE_MS, Curve, DIALOG_CLOSE_MS, DIALOG_OPEN_MS, FOCUS_MS, INT_VALUE_MS,
-    MENU_HEADER_HEIGHT, Phrase, Q12_ONE, Runtime, SPRING_BOUNCY, Status, curve_q12, ease_q12,
-    lerp_q12, round_q8,
+    BOOL_VALUE_MS, Curve, DIALOG_CLOSE_MS, DIALOG_OPEN_MS, FOCUS_MS, INT_VALUE_MS, Phrase, Q12_ONE,
+    Runtime, SPRING_BOUNCY, Status, TransitionKind, curve_q12, ease_q12, lerp_q12, round_q8,
 };
 use crate::widgets::{self, marquee, utils};
 
@@ -96,13 +95,10 @@ fn footer_y(rt: &Runtime) -> i16 {
     }
 }
 
-/// 弹窗出现时对齐的行号：菜单页对齐当前焦点行，其它页取屏幕中部。
-fn dialog_origin(rt: &Runtime) -> i16 {
-    if rt.current_page_type() == PageType::Menu {
-        MENU_HEADER_HEIGHT + round_q8(rt.current.focus_q8)
-    } else {
-        dialog_top(rt) + 24
-    }
+/// 收拢动画的竖直几何：返回相对最终顶边的偏移与当前高度，垂直中心始终不动。
+fn squeeze(full_height: i16, p: i32) -> (i16, i16) {
+    let height = (full_height as i32 * p / Q12_ONE as i32) as i16;
+    ((full_height - height) / 2, height)
 }
 
 /// 是否有覆盖层占用输入。
@@ -227,7 +223,6 @@ fn begin(
     rt.overlay.row = row;
     rt.overlay.text = text;
     rt.overlay.event = event;
-    rt.overlay.origin_y = dialog_origin(rt);
     rt.overlay.phase_started = now;
     rt.overlay.phase_q12 = 0;
     rt.overlay.phase_from_q12 = 0;
@@ -495,6 +490,9 @@ pub(crate) fn animate(rt: &mut Runtime, now: u32) {
 }
 
 /// 绘制覆盖层。
+///
+/// 开合有两种过渡：默认上下向中间收拢（高度伸缩、垂直中心不动），`TransitionKind::Fade`
+/// 时几何不动、整块按有序抖动掩码显影。
 pub(crate) fn draw(rt: &mut Runtime<'_>) {
     if !dialog_active(rt) {
         return;
@@ -503,13 +501,19 @@ pub(crate) fn draw(rt: &mut Runtime<'_>) {
     let one = Q12_ONE as i32;
     let dx = dialog_left(rt);
     let dy = dialog_top(rt);
-    let screen_width = rt.frame.width();
-    let target_y = dy as i32 + 1;
-    let x = (dx as i32 + 3 * p / one) as i16;
-    let y = (rt.overlay.origin_y as i32 + (target_y - rt.overlay.origin_y as i32) * p / one) as i16;
-    let width = (dialog_width(rt) as i32 - 4 - 2 * p / one)
-        .min(screen_width as i32 - 2 * dx as i32 + 1) as i16;
-    let height = (16 + (frame_height(rt) as i32 - 16) * p / one) as i16;
+    let width = (dialog_width(rt) - 6).min(rt.frame.width() - 2 * dx + 1);
+    let full = frame_height(rt);
+    let (x, y, height) = if rt.transition_kind == TransitionKind::Fade {
+        rt.frame.set_dither((16 * p / one) as u8, false);
+        (dx + 3, dy + 1, full)
+    } else {
+        let (inset, height) = squeeze(full, p);
+        (dx + 3, dy + 1 + inset, height)
+    };
+    if width <= 2 || height <= 2 {
+        rt.frame.reset_dither();
+        return;
+    }
     {
         let frame = &mut rt.frame;
         frame.reset_clip();
@@ -518,9 +522,6 @@ pub(crate) fn draw(rt: &mut Runtime<'_>) {
         frame.draw_rbox(x, y, width as u16, height as u16, 3);
         frame.set_draw_mode(DrawMode::Set);
         frame.draw_rframe(x, y, width as u16, height as u16, 3);
-    }
-    if width <= 2 || height <= 2 {
-        return;
     }
     let layout = Layout {
         dx,
@@ -560,4 +561,21 @@ pub(crate) fn draw(rt: &mut Runtime<'_>) {
         rt.frame.set_draw_mode(DrawMode::Set);
     }
     rt.frame.reset_clip();
+    rt.frame.reset_dither();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Q12_ONE, squeeze};
+
+    #[test]
+    fn a_squeezed_dialog_shrinks_towards_its_middle() {
+        let full = 61;
+        assert_eq!(squeeze(full, 0), (30, 0));
+        assert_eq!(squeeze(full, Q12_ONE as i32), (0, full));
+        let (inset, height) = squeeze(full, Q12_ONE as i32 / 2);
+        assert_eq!(height, 30);
+        assert_eq!(inset, 15, "top and bottom shrink by the same amount");
+        assert!(full - (inset * 2 + height) <= 1, "the middle stays put");
+    }
 }

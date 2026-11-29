@@ -34,7 +34,7 @@ pub struct Runtime<'a> {
     /// 页面切换动画。
     pub(super) transition: PageTransition,
     /// 之后导航使用的转场效果。
-    pub(super) transition_kind: TransitionKind,
+    pub(crate) transition_kind: TransitionKind,
     /// 首页横向动画。
     pub(crate) home_anim: HomeAnimation,
     /// 列表滚动与焦点动画。

@@ -96,8 +96,8 @@ fn draw_value(rt: &mut Runtime<'_>, layout: &super::Layout) {
     let (left, switch_x, on_x, _) = value_layout(rt);
     let off_text = rt.app.texts.off_text.get();
     let on_text = rt.app.texts.on_text.get();
-    let off_width = rt.frame.text_width(off_text) as u16;
-    let on_width = rt.frame.text_width(on_text) as u16;
+    let off_width = rt.frame.text_width(off_text);
+    let on_width = rt.frame.text_width(on_text);
     let on = rt.overlay.draft != 0;
     let progress = if rt.overlay.value_moving {
         rt.overlay.value_q12

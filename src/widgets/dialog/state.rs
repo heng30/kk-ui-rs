@@ -89,8 +89,6 @@ pub(crate) struct Overlay {
     pub focus_started: u32,
     /// 换值动画开始的时戳。
     pub value_started: u32,
-    /// 弹窗出现时对齐的行号。
-    pub origin_y: i16,
     /// 开合进度，Q12。
     pub phase_q12: u16,
     /// 关闭动画起点的开合进度，Q12。
@@ -145,7 +143,6 @@ impl Overlay {
         phase_started: 0,
         focus_started: 0,
         value_started: 0,
-        origin_y: 0,
         phase_q12: 0,
         phase_from_q12: 0,
         value_q12: Q12_ONE,

@@ -7,13 +7,13 @@ use crate::widgets::{dialog, pages};
 /// 导航栈深度上限。
 pub(super) const NAV_DEPTH: usize = 8;
 
-/// 页面切换的视觉效果。
+/// 页面切换与弹窗开合的视觉效果。
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub enum TransitionKind {
-    /// 旧页滑动让位，新页从侧边进。
+    /// 旧页滑动让位、新页从侧边进；弹窗上下向中间收拢与展开。
     #[default]
     Slide,
-    /// 两页用互补抖动交错淡入淡出。
+    /// 两页用互补抖动交错淡入淡出；弹窗几何不动，整块按抖动掩码显影。
     Fade,
 }
 
