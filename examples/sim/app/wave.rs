@@ -1,7 +1,7 @@
 //! 波形自绘页：相位滚动的折线、进度条与帧率统计。
 
 use kk_ui::{
-    CustomPageHandler, DrawMode, Frame, InputAction, InputEvent, PageRoute, Runtime, Shared,
+    CustomPageHandler, Frame, InputAction, InputEvent, PageRoute, Runtime, Shared,
     draw_progress_bar,
 };
 
@@ -156,12 +156,6 @@ impl CustomPageHandler for Wave {
             frame.draw_text(x + x_offset, height - 32, label);
             frame.draw_text(x + label_width + 4 + x_offset, height - 32, text);
         });
-        frame.draw_line(width - 11 + x_offset, 5, width - 5 + x_offset, 11);
-        frame.draw_line(width - 5 + x_offset, 5, width - 11 + x_offset, 11);
-        frame.set_draw_mode(DrawMode::Xor);
-        frame.set_draw_mode(DrawMode::Xor);
-        frame.draw_rbox(width - 15 + x_offset, 1, 14, 14, 3);
-        frame.set_draw_mode(DrawMode::Set);
         let wave: [i16; 16] = [0, -3, -7, -11, -7, -3, 0, 3, 7, 11, 7, 3, 0, -2, -1, 0];
         let base = height / 2;
         let mut previous_y = base;

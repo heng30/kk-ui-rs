@@ -96,20 +96,45 @@ impl CustomPageHandler for Gadgets {
         let title_x = (width - frame.text_width(title) as i16) / 2;
         frame.draw_text(title_x + x_offset, 1, title);
 
-        let bar_width = (width - 52).max(5) as u16;
-        frame.draw_text(4 + x_offset, 22, PHRASE_PROGRESS.get());
-        draw_progress_bar(frame, 44 + x_offset, 24, bar_width, 10, phase, 100);
+        // 左边一列放标签，右边剩下的宽度全给控件；两种语言的标签宽度不同，控件跟着列宽走，
+        // 这样长一点的英文标签不会压在控件上。
+        let labels = [
+            PHRASE_PROGRESS.get(),
+            PHRASE_SWITCH.get(),
+            PHRASE_SCROLL.get(),
+            PHRASE_FOCUS.get(),
+        ];
+        let widest = labels
+            .iter()
+            .map(|text| frame.text_width(text) as i16)
+            .max()
+            .unwrap_or(0);
+        let column = 4 + widest + 6;
+        let room = (width - column - 6).max(5);
+        let bar_width = room as u16;
+
+        frame.draw_text(4 + x_offset, 22, labels[0]);
+        draw_progress_bar(frame, column + x_offset, 24, bar_width, 10, phase, 100);
 
         let knob = (phase as u32 * 4096 / 100) as u16;
-        frame.draw_text(4 + x_offset, 46, PHRASE_SWITCH.get());
-        draw_switch(frame, 44 + x_offset, 46, 26, 12, true, knob);
-        draw_switch(frame, 76 + x_offset, 46, 26, 12, false, 4096 - knob);
+        let switch_width = ((room - 4) / 2).clamp(16, 26) as u16;
+        frame.draw_text(4 + x_offset, 46, labels[1]);
+        draw_switch(frame, column + x_offset, 46, switch_width, 12, true, knob);
+        draw_switch(
+            frame,
+            column + switch_width as i16 + 4 + x_offset,
+            46,
+            switch_width,
+            12,
+            false,
+            4096 - knob,
+        );
 
         let track = (height - 100).clamp(8, 24);
-        frame.draw_text(4 + x_offset, 70, PHRASE_SCROLL.get());
-        frame.draw_frame(44 + x_offset, 72, bar_width, track as u16);
+        frame.draw_text(4 + x_offset, 70, labels[2]);
+        frame.draw_frame(column + x_offset, 72, bar_width, track as u16);
         Scrollbar {
-            x: 44 + x_offset + bar_width as i16 - 5,
+            x: column + x_offset + bar_width as i16 - 5,
             y: 72,
             track,
             scroll: phase as i32 * (SCROLL_CONTENT - track as i32) / 100,
@@ -121,8 +146,8 @@ impl CustomPageHandler for Gadgets {
         }
         .draw(frame);
 
-        frame.draw_text(4 + x_offset, height - 20, PHRASE_FOCUS.get());
-        draw_focus(frame, 44 + x_offset, height - 20, bar_width, 16, 4);
+        frame.draw_text(4 + x_offset, height - 20, labels[3]);
+        draw_focus(frame, column + x_offset, height - 20, bar_width, 16, 4);
         frame.reset_clip();
     }
 }

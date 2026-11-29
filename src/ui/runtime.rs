@@ -51,6 +51,8 @@ pub struct Runtime<'a> {
     pub(crate) label_marquee: [MarqueeState; LABEL_MARQUEE_SLOTS],
     /// 弹窗标题的跑马灯。
     pub(crate) dialog_marquee: MarqueeState,
+    /// 弹窗正文的跑马灯，确认框最多两行。
+    pub(crate) dialog_body_marquee: [MarqueeState; 2],
     /// 菜单右列取值的滚动数字。
     pub(crate) menu_roll: MenuRoll,
     /// 上一次刷新到这次刷新的间隔（毫秒），弹簧按它积分。
@@ -155,6 +157,7 @@ impl<'a> Runtime<'a> {
             title_marquee: MarqueeState::EMPTY,
             label_marquee: [MarqueeState::EMPTY; LABEL_MARQUEE_SLOTS],
             dialog_marquee: MarqueeState::EMPTY,
+            dialog_body_marquee: [MarqueeState::EMPTY; 2],
             menu_roll: MenuRoll::EMPTY,
             dt_ms: 0,
             overlay: Overlay::EMPTY,
@@ -287,6 +290,7 @@ impl<'a> Runtime<'a> {
         self.title_marquee = MarqueeState::EMPTY;
         self.label_marquee = [MarqueeState::EMPTY; LABEL_MARQUEE_SLOTS];
         self.dialog_marquee = MarqueeState::EMPTY;
+        self.dialog_body_marquee = [MarqueeState::EMPTY; 2];
         self.menu_roll = MenuRoll::EMPTY;
         self.overlay = Overlay::EMPTY;
         self.toast.visible = false;

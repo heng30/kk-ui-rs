@@ -203,14 +203,6 @@ kk_ui::texts! {
     REFRESH_INFO = "Blocking",
     /// 设置断电是否保留。
     YES_INFO = ("No", "否"),
-    /// 方向键作用。
-    DPAD_INFO = ("Select / adjust", "选择/调整"),
-    /// 确定键作用。
-    OK_INFO = ("Enter / confirm", "进入/确认"),
-    /// 长按确定键。
-    EXIT_INFO = ("OK exits", "确定退出"),
-    /// 帧率口径。
-    FPS_INFO = ("Wave drawing", "波形绘制"),
     /// 波形页实测帧率。
     FPS_TEXT = "--",
     /// 自动推进的进度。
@@ -568,7 +560,7 @@ pub(super) static MONITOR_ROWS: [InfoRow; 8] = [
     },
 ];
 
-pub(super) static ABOUT_ROWS: [InfoRow; 10] = [
+pub(super) static ABOUT_ROWS: [InfoRow; 6] = [
     InfoRow {
         name: Phrase::new("Device name", "设备名称"),
         value: &DEVICE_INFO,
@@ -592,22 +584,6 @@ pub(super) static ABOUT_ROWS: [InfoRow; 10] = [
     InfoRow {
         name: Phrase::new("Persisted", "断电保留"),
         value: &YES_INFO,
-    },
-    InfoRow {
-        name: Phrase::new("D-pad", "方向键"),
-        value: &DPAD_INFO,
-    },
-    InfoRow {
-        name: Phrase::new("OK key", "确定键"),
-        value: &OK_INFO,
-    },
-    InfoRow {
-        name: Phrase::new("Info wave", "信息波形"),
-        value: &EXIT_INFO,
-    },
-    InfoRow {
-        name: Phrase::new("FPS basis", "帧率口径"),
-        value: &FPS_INFO,
     },
 ];
 

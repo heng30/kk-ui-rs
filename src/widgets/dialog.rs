@@ -122,20 +122,32 @@ fn focus_rect(rt: &Runtime, focus: DialogFocus) -> (i16, i16, i16, i16) {
             let row = rt.overlay.cursor.saturating_sub(rt.overlay.top) as i16;
             return (15 + dx, 21 + dy + row * 16, 94, 16);
         }
-        let bool_editor = rt.overlay.kind == OverlayType::Bool;
-        return (
-            if bool_editor { 29 } else { 39 } + dx,
-            21 + dy,
-            if bool_editor { 70 } else { 46 },
-            16,
-        );
+        if rt.overlay.kind == OverlayType::Bool {
+            let (x, width) = bool_editor::value_rect(rt);
+            return (x + dx, 21 + dy, width, 16);
+        }
+        return (39 + dx, 21 + dy, 46, 16);
     }
     let y = footer_y(rt) + dy;
-    if focus == DialogFocus::Confirm {
-        (77 + dx, y, 36, 16)
-    } else {
-        (15 + dx, y, 36, 16)
+    let (x, width) = footer_button(rt, focus == DialogFocus::Confirm);
+    (x + dx, y, width, 16)
+}
+
+/// 底部按钮的左边与宽度（对话框内坐标，未加 `dx` / `dy`）。
+///
+/// 宽度按当前语言下的词量出来，英文 `Cancel` 比中文「取消」宽，格宽跟着词走，
+/// 焦点框才不会只盖住半截字；确定键从右边往左排，中间留 4 px 空。
+fn footer_button(rt: &Runtime, confirm: bool) -> (i16, i16) {
+    let measure = |text: &str| (rt.frame.text_width(text) as i16 + 8).clamp(36, 60);
+    let confirm_width = measure(rt.app.texts.confirm_text.get());
+    if rt.overlay.kind == OverlayType::Message {
+        return (64 - confirm_width / 2, confirm_width);
     }
+    if confirm {
+        return (113 - confirm_width, confirm_width);
+    }
+    let cancel_width = measure(rt.app.texts.cancel_text.get()).min(94 - confirm_width);
+    (15, cancel_width)
 }
 
 /// 当前（可能仍在动画中的）焦点矩形，Q8 定点。
@@ -302,29 +314,23 @@ pub(crate) fn draw_buttons(rt: &mut Runtime<'_>, layout: &Layout, cancel: bool) 
     layout.apply_clip(&mut rt.frame);
     let y = footer_y(rt) + layout.dy;
     if cancel {
+        let (x, width) = footer_button(rt, false);
         utils::draw_centered(
             &mut rt.frame,
-            15 + layout.dx,
+            x + layout.dx,
             y,
-            36,
+            width as u16,
             rt.app.texts.cancel_text.get(),
         );
-        utils::draw_centered(
-            &mut rt.frame,
-            77 + layout.dx,
-            y,
-            36,
-            rt.app.texts.confirm_text.get(),
-        );
-    } else {
-        utils::draw_centered(
-            &mut rt.frame,
-            46 + layout.dx,
-            y,
-            36,
-            rt.app.texts.confirm_text.get(),
-        );
     }
+    let (x, width) = footer_button(rt, true);
+    utils::draw_centered(
+        &mut rt.frame,
+        x + layout.dx,
+        y,
+        width as u16,
+        rt.app.texts.confirm_text.get(),
+    );
 }
 
 /// 处理输入。

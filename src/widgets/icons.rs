@@ -3,7 +3,27 @@
 //! 绘制助手全部按整数坐标画，尺寸随参数缩放，和 [`Frame`] 的其它图元一样受裁剪窗口约束。
 //! 静态图标是 `assets/icons/statics/` 里的 XBM 位图，用 [`draw_xbm`] 按 32×32 画。
 
-use crate::gfx::Frame;
+use crate::gfx::{DrawMode, Frame};
+
+/// 圆周方向上 16 个等分点的单位偏移，放大 256 倍（Q8）。
+const DIRECTIONS: [(i16, i16); 16] = [
+    (0, -256),
+    (98, -236),
+    (181, -181),
+    (236, -98),
+    (256, 0),
+    (236, 98),
+    (181, 181),
+    (98, 236),
+    (0, 256),
+    (-98, 236),
+    (-181, 181),
+    (-236, 98),
+    (-256, 0),
+    (-236, -98),
+    (-181, -181),
+    (-98, -236),
+];
 
 crate::static_icons! {
     /// 32×32 XBM：设置。
@@ -36,26 +56,6 @@ pub fn draw_xbm(frame: &mut Frame<'_>, x: i16, y: i16, width: u16, height: u16, 
     }
 }
 
-/// 圆周方向上 16 个等分点的单位偏移，放大 256 倍（Q8）。
-const DIRECTIONS: [(i16, i16); 16] = [
-    (0, -256),
-    (98, -236),
-    (181, -181),
-    (236, -98),
-    (256, 0),
-    (236, 98),
-    (181, 181),
-    (98, 236),
-    (0, 256),
-    (-98, 236),
-    (-181, 181),
-    (-236, 98),
-    (-256, 0),
-    (-236, -98),
-    (-181, -181),
-    (-98, -236),
-];
-
 /// 画一个尖角（chevron），`x` 是尖角所在列的左边缘，`cy` 是垂直中心。
 ///
 /// `right` 为真时尖角朝右、尾巴在左；`size` 是半高，1 就退化成两个像素。
@@ -86,6 +86,15 @@ pub fn draw_caret(frame: &mut Frame<'_>, x: i16, cy: i16, up: bool, size: i16) {
         frame.draw_pixel(x + size - half, y);
         frame.draw_pixel(x + size + half, y);
     }
+}
+
+/// 关闭图标：圆角方框里一个叉，`x` / `y` 是方框左上角，尺寸固定 12×12。
+pub fn draw_close_icon(frame: &mut Frame<'_>, x: i16, y: i16) {
+    frame.draw_rbox(x, y, 12, 12, 2);
+    frame.set_draw_mode(DrawMode::Clear);
+    frame.draw_line(x + 3, y + 3, x + 8, y + 8);
+    frame.draw_line(x + 8, y + 3, x + 3, y + 8);
+    frame.set_draw_mode(DrawMode::Set);
 }
 
 /// 电池图标：`x`/`y` 是左上角，`level_q12` 是 0..4096 的电量。
@@ -147,6 +156,15 @@ mod tests {
             .iter()
             .map(|byte| byte.count_ones() as usize)
             .sum()
+    }
+
+    #[test]
+    fn a_close_icon_is_a_box_with_a_cross() {
+        let mut buffer = [0u8; 128];
+        let mut frame = Frame::new(&mut buffer[..Frame::buffer_len(32, 32)], 32, 32);
+        draw_close_icon(&mut frame, 8, 8);
+        assert!(frame.pixel(8, 12), "the box is filled along its edge");
+        assert!(!frame.pixel(11, 11), "the cross cuts the middle away");
     }
 
     #[test]

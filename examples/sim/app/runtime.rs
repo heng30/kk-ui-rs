@@ -252,7 +252,8 @@ fn draw_timer(
 ) {
     let mut buffer = [0u8; 20];
     let left = 6 + x_offset;
-    let mut y = CONTENT_Y + 2;
+    // 四行都压 16 px 间距，最后一行的字底要落在底部分割线之上，所以从内容区顶边往上挪 2 px。
+    let mut y = CONTENT_Y - 2;
 
     let count = format_u32(ticks, "", &mut buffer);
     draw_line(frame, left, y, PHRASE_TICKS.pick(current), count);

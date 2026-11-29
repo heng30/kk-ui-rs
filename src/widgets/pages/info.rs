@@ -1,6 +1,5 @@
 //! 只读信息页：名称/取值两列，超出视口时滚动。
 
-use crate::gfx::{DrawMode, Frame};
 use crate::model::{InfoPage, InputAction, InputEvent, PageRoute, PageType};
 use crate::ui::{
     INFO_HEADER_HEIGHT, INFO_SCROLL_MS, LABEL_MARQUEE_SLOTS, PageState, ROW_PITCH, Runtime,
@@ -103,16 +102,6 @@ pub(crate) fn info_input(rt: &mut Runtime, event: InputEvent, now: u32) {
     }
 }
 
-/// 右上角关闭图标。
-fn info_close_icon(frame: &mut Frame<'_>, x_offset: i16) {
-    let x = frame.width() - 14 + x_offset;
-    frame.draw_rbox(x, 1, 12, 12, 2);
-    frame.set_draw_mode(DrawMode::Clear);
-    frame.draw_line(x + 3, 4, x + 8, 9);
-    frame.draw_line(x + 8, 4, x + 3, 9);
-    frame.set_draw_mode(DrawMode::Set);
-}
-
 /// 绘制信息页。
 pub(crate) fn info_draw(
     rt: &mut Runtime,
@@ -151,7 +140,6 @@ pub(crate) fn info_draw(
         }
         rt.frame
             .draw_hline(x_offset, header - 1, (screen_width - 3) as u16);
-        info_close_icon(&mut rt.frame, x_offset);
     }
     if content_right > x_offset + screen_width - 3 {
         content_right = x_offset + screen_width - 3;
