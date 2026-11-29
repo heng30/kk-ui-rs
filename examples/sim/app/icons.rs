@@ -94,12 +94,12 @@ impl CustomPageHandler for Icons {
 
         frame.draw_text(4 + x_offset, 22, PHRASE_BATTERY.get());
         for (index, level) in [0u16, 2048, 4096].into_iter().enumerate() {
-            draw_battery(frame, 50 + index as i16 * 22 + x_offset, 27, level);
+            draw_battery(frame, 50 + index as i16 * 22 + x_offset, 27, level, 6);
         }
 
         frame.draw_text(4 + x_offset, 46, PHRASE_WIFI.get());
-        draw_wifi(frame, 50 + x_offset, 52, true);
-        draw_wifi(frame, 72 + x_offset, 52, false);
+        draw_wifi(frame, 50 + x_offset, 52, true, 8);
+        draw_wifi(frame, 78 + x_offset, 52, false, 8);
 
         frame.draw_text(4 + x_offset, 70, PHRASE_ARROWS.get());
         draw_chevron(frame, 52 + x_offset, 78, false, 5);

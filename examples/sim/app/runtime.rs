@@ -15,7 +15,7 @@ use super::tables::*;
 /// 页签数量。
 const TAB_COUNT: u8 = 3;
 /// 页签栏顶边。
-const TAB_BAR_Y: i16 = 18;
+const TAB_BAR_Y: i16 = 16;
 /// 内容区顶边。
 const CONTENT_Y: i16 = 36;
 /// 定时器周期（毫秒）。
@@ -157,7 +157,7 @@ impl CustomPageHandler for RuntimePage {
 
         let title = PHRASE_RUNTIME_TITLE.pick(current);
         let title_x = (width - frame.text_width(title) as i16) / 2;
-        frame.draw_text(title_x + x_offset, 1, title);
+        frame.draw_text(title_x + x_offset, 0, title);
         let titles = [
             PHRASE_TAB_GRAPH.pick(current),
             PHRASE_TAB_MATH.pick(current),
@@ -252,8 +252,8 @@ fn draw_timer(
 ) {
     let mut buffer = [0u8; 20];
     let left = 6 + x_offset;
-    // 四行都压 16 px 间距，最后一行的字底要落在底部分割线之上，所以从内容区顶边往上挪 2 px。
-    let mut y = CONTENT_Y - 2;
+    // 四行都压 16 px 间距，最后一行的字底要落在底部分割线之上。
+    let mut y = CONTENT_Y;
 
     let count = format_u32(ticks, "", &mut buffer);
     draw_line(frame, left, y, PHRASE_TICKS.pick(current), count);

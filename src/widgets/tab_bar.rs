@@ -3,14 +3,17 @@
 //! 选中项只变序号，指示条自己从旧位置补间到新位置，所以换页签不会重排内容。
 //! 单色屏上指示条就是一条 2 px 的实心短横；页签文字居中，选中项不额外反白。
 
+use crate::font::GLYPH_SIZE;
 use crate::gfx::Frame;
 use crate::ui::{Curve, MarqueeState, Q12_ONE, curve_q12, lerp_q12, round_q8};
 use crate::widgets::marquee;
 
 /// 指示条补间时长（毫秒）。
 pub const TAB_INDICATOR_MS: u32 = 220;
-/// 页签文字到指示条的垂直距离（像素）。
-const INDICATOR_GAP: i16 = 14;
+/// 页签文字底边到指示条的留白（像素）。
+const INDICATOR_PADDING: i16 = 2;
+/// 指示条顶边相对页签文字顶边的距离（像素）。
+const INDICATOR_TOP: i16 = GLYPH_SIZE as i16 + INDICATOR_PADDING;
 /// 指示条高度（像素）。
 const INDICATOR_HEIGHT: u16 = 2;
 /// 指示条相对一格两边各留的空白（像素）。
@@ -133,7 +136,7 @@ pub fn draw_tab_bar(
     let left = round_q8(center_px_q8 - indicator_width * 128);
     frame.draw_box(
         left,
-        y + INDICATOR_GAP,
+        y + INDICATOR_TOP,
         indicator_width as u16,
         INDICATOR_HEIGHT,
     );
@@ -166,7 +169,7 @@ mod tests {
             &mut state,
             1_100,
         );
-        assert!(frame.pixel(slot_center(0, 128, 1), 2 + INDICATOR_GAP));
+        assert!(frame.pixel(slot_center(0, 128, 1), 2 + INDICATOR_TOP));
         // 补间结束后指示条落在第三格中心，第一格清空。
         let mut frame = Frame::new(&mut buffer, 128, 32);
         draw_tab_bar(
@@ -178,8 +181,8 @@ mod tests {
             &mut state,
             1_300,
         );
-        assert!(frame.pixel(slot_center(0, 128, 2), 2 + INDICATOR_GAP));
-        assert!(!frame.pixel(slot_center(0, 128, 0), 2 + INDICATOR_GAP));
+        assert!(frame.pixel(slot_center(0, 128, 2), 2 + INDICATOR_TOP));
+        assert!(!frame.pixel(slot_center(0, 128, 0), 2 + INDICATOR_TOP));
     }
 
     #[test]

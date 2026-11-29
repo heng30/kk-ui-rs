@@ -88,38 +88,78 @@ pub fn draw_caret(frame: &mut Frame<'_>, x: i16, cy: i16, up: bool, size: i16) {
     }
 }
 
-/// 关闭图标：圆角方框里一个叉，`x` / `y` 是方框左上角，尺寸固定 12×12。
-pub fn draw_close_icon(frame: &mut Frame<'_>, x: i16, y: i16) {
-    frame.draw_rbox(x, y, 12, 12, 2);
+/// 关闭图标：圆角方框里一个叉，`x` / `y` 是方框左上角，`size` 是方框边长。
+///
+/// 叉的两端各内缩 `size / 4`；`size` 小于 4 时不画。
+pub fn draw_close(frame: &mut Frame<'_>, x: i16, y: i16, size: i16) {
+    if size < 4 {
+        return;
+    }
+    let inset = size / 4;
+    let far = size - 1 - inset;
+    frame.draw_rbox(x, y, size as u16, size as u16, (size / 6) as u16);
     frame.set_draw_mode(DrawMode::Clear);
-    frame.draw_line(x + 3, y + 3, x + 8, y + 8);
-    frame.draw_line(x + 8, y + 3, x + 3, y + 8);
+    frame.draw_line(x + inset, y + inset, x + far, y + far);
+    frame.draw_line(x + far, y + inset, x + inset, y + far);
     frame.set_draw_mode(DrawMode::Set);
 }
 
-/// 电池图标：`x`/`y` 是左上角，`level_q12` 是 0..4096 的电量。
-pub fn draw_battery(frame: &mut Frame<'_>, x: i16, y: i16, level_q12: u16) {
-    frame.draw_frame(x, y, 11, 6);
-    frame.draw_vline(x + 11, y + 2, 2);
-    let filled = (7 * level_q12.min(4096) as i32 / 4096) as u16;
+/// 电池图标：`x`/`y` 是左上角，`level_q12` 是 0..4096 的电量，`size` 是电池本体的高度。
+///
+/// 本体宽 `size * 2 - 1`、高 `size`，右侧正极凸起高 `size / 3`；`size` 小于 4 时不画。
+pub fn draw_battery(frame: &mut Frame<'_>, x: i16, y: i16, level_q12: u16, size: i16) {
+    if size < 4 {
+        return;
+    }
+    let width = size * 2 - 1;
+    let inset = size / 3;
+    let cap = inset as u16;
+    frame.draw_frame(x, y, width as u16, size as u16);
+    frame.draw_vline(x + width, y + (size - inset) / 2, cap);
+    let room = width - 2 * inset;
+    let filled = (room as i32 * level_q12.min(4096) as i32 / 4096) as u16;
     if filled != 0 {
-        frame.draw_box(x + 2, y + 2, filled, 2);
+        frame.draw_box(x + inset, y + inset, filled, (size - 2 * inset) as u16);
     }
 }
 
-/// Wi-Fi 图标：`x` 是左边缘，`cy` 是天线中心，`on` 为假时画一道斜杠表示断开。
-pub fn draw_wifi(frame: &mut Frame<'_>, x: i16, cy: i16, on: bool) {
-    frame.draw_pixel(x + 3, cy + 2);
-    if !on {
-        frame.draw_line(x + 1, cy - 2, x + 5, cy + 2);
+/// Wi-Fi 图标：`x` 是左边缘，`cy` 是垂直中心，`size` 是最外层弧的半径，`on` 为假时斜切一刀表示断开。
+///
+/// 三道同心弧加一个圆点，宽 `size * 7 / 5 + 1`、高 `size + 1`；`size` 小于 3 时不画。
+pub fn draw_wifi(frame: &mut Frame<'_>, x: i16, cy: i16, on: bool, size: i16) {
+    if size < 3 {
         return;
     }
-    frame.draw_hline(x + 2, cy, 3);
-    frame.draw_pixel(x + 1, cy + 1);
-    frame.draw_pixel(x + 5, cy + 1);
-    frame.draw_hline(x + 1, cy - 2, 5);
-    frame.draw_pixel(x, cy - 1);
-    frame.draw_pixel(x + 6, cy - 1);
+    let cx = x + size * 7 / 10;
+    let base = cy + size / 2;
+    for ring in 1..=3 {
+        draw_arc(frame, cx, base, size * ring / 3);
+    }
+    frame.draw_disc(cx, base, (size / 12) as u16);
+    if !on {
+        frame.set_draw_mode(DrawMode::Clear);
+        frame.draw_line(x, base - size, cx + size * 7 / 10, base);
+        frame.set_draw_mode(DrawMode::Set);
+    }
+}
+
+/// 以 `(cx, base)` 为圆心、`radius` 为半径画第一八分圆（顶点向两侧各到 45°）。
+fn draw_arc(frame: &mut Frame<'_>, cx: i16, base: i16, radius: i16) {
+    if radius <= 0 {
+        return;
+    }
+    let (mut dx, mut dy, mut error) = (0i16, radius, 1 - radius);
+    while dx <= dy {
+        frame.draw_pixel(cx - dx, base - dy);
+        frame.draw_pixel(cx + dx, base - dy);
+        if error < 0 {
+            error += 2 * dx + 3;
+        } else {
+            error += 2 * (dx - dy) + 5;
+            dy -= 1;
+        }
+        dx += 1;
+    }
 }
 
 /// 转圈指示器：`phase` 每加一就前进一格，当前格画大一号。
@@ -162,7 +202,7 @@ mod tests {
     fn a_close_icon_is_a_box_with_a_cross() {
         let mut buffer = [0u8; 128];
         let mut frame = Frame::new(&mut buffer[..Frame::buffer_len(32, 32)], 32, 32);
-        draw_close_icon(&mut frame, 8, 8);
+        draw_close(&mut frame, 8, 8, 12);
         assert!(frame.pixel(8, 12), "the box is filled along its edge");
         assert!(!frame.pixel(11, 11), "the cross cuts the middle away");
     }
@@ -229,16 +269,35 @@ mod tests {
 
     #[test]
     fn a_full_battery_fills_more_than_an_empty_one() {
-        let empty = lit(32, 16, |frame| draw_battery(frame, 4, 4, 0));
-        let full = lit(32, 16, |frame| draw_battery(frame, 4, 4, 4096));
+        let empty = lit(32, 16, |frame| draw_battery(frame, 4, 4, 0, 6));
+        let full = lit(32, 16, |frame| draw_battery(frame, 4, 4, 4096, 6));
         assert!(full > empty, "full {full} must beat empty {empty}");
     }
 
     #[test]
-    fn a_disconnected_wifi_draws_less_than_a_connected_one() {
-        let off = lit(32, 16, |frame| draw_wifi(frame, 4, 8, false));
-        let on = lit(32, 16, |frame| draw_wifi(frame, 4, 8, true));
-        assert!(on > off, "on {on} must beat off {off}");
+    fn a_bigger_wifi_lights_more_pixels() {
+        let small = lit(32, 16, |frame| draw_wifi(frame, 4, 8, true, 3));
+        let large = lit(32, 16, |frame| draw_wifi(frame, 4, 8, true, 6));
+        assert!(large > small, "{large} > {small}");
+    }
+
+    #[test]
+    fn a_disconnected_wifi_cuts_a_slash_through_its_arcs() {
+        let mut on = [0u8; 128];
+        let mut off = [0u8; 128];
+        for (buffer, connected) in [(on.as_mut_slice(), true), (off.as_mut_slice(), false)] {
+            let mut frame = Frame::new(&mut buffer[..Frame::buffer_len(32, 16)], 32, 16);
+            draw_wifi(&mut frame, 4, 8, connected, 6);
+        }
+        let lit = |buffer: &[u8]| {
+            buffer
+                .iter()
+                .map(|b| b.count_ones() as usize)
+                .sum::<usize>()
+        };
+        assert!(lit(&off) < lit(&on), "the slash eats into the arcs");
+        assert!(lit(&off) > 0, "the arcs stay visible around the slash");
+        assert_ne!(on, off, "the two states must differ");
     }
 
     #[test]
