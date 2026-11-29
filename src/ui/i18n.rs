@@ -44,6 +44,16 @@ impl Phrase {
         Self { en, zh }
     }
 
+    /// 两种语言用同一条：给不分语言的文案（符号、型号、测试数据）用。
+    pub const fn same(text: &'static str) -> Self {
+        Self::new(text, text)
+    }
+
+    /// 当前语言下的那一条。
+    pub fn get(&self) -> &'static str {
+        self.pick(locale())
+    }
+
     /// 按语言取文案；目前只有两档，非英文都取中文。
     pub const fn pick(&self, locale: Locale) -> &'static str {
         match locale {

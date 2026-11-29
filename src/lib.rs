@@ -43,8 +43,8 @@ pub use ui::{
 };
 pub use widgets::{
     Scrollbar, TAB_INDICATOR_MS, TabBar, draw_battery, draw_caret, draw_chevron, draw_drop_shadow,
-    draw_focus, draw_progress_bar, draw_spinner, draw_switch, draw_tab_bar, draw_wifi, icons,
-    utils::format_int,
+    draw_focus, draw_progress_bar, draw_spinner, draw_switch, draw_tab_bar, draw_wifi, draw_xbm,
+    icons, utils::format_int,
 };
 
 #[cfg(feature = "anim-icons")]

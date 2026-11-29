@@ -2,7 +2,7 @@
 
 use kk_ui::{
     App, Frame, Glyphs, Input, KEY_DOWN, KEY_OK, KEY_UP, KkUi, MenuAction, MenuItem, MenuPage,
-    PageRoute, Shared, Texts, set_font,
+    PageRoute, Phrase, Shared, Texts, set_font,
 };
 
 kk_ui::event_ids! {
@@ -24,37 +24,37 @@ static ROW0: Shared<u8> = Shared::new(0);
 
 static ITEMS: [MenuItem; 7] = [
     MenuItem {
-        label: "Zero",
+        label: Phrase::same("Zero"),
         action: MenuAction::Event(EVENT_ROW),
     },
     MenuItem {
-        label: "One",
+        label: Phrase::same("One"),
         action: MenuAction::Event(EVENT_ROW),
     },
     MenuItem {
-        label: "Two",
+        label: Phrase::same("Two"),
         action: MenuAction::Event(EVENT_ROW),
     },
     MenuItem {
-        label: "Three",
+        label: Phrase::same("Three"),
         action: MenuAction::Event(EVENT_ROW),
     },
     MenuItem {
-        label: "Four",
+        label: Phrase::same("Four"),
         action: MenuAction::Event(EVENT_ROW),
     },
     MenuItem {
-        label: "Five",
+        label: Phrase::same("Five"),
         action: MenuAction::Event(EVENT_ROW),
     },
     MenuItem {
-        label: "Six",
+        label: Phrase::same("Six"),
         action: MenuAction::Event(EVENT_ROW),
     },
 ];
 
 static ROUTE_MENU: PageRoute = PageRoute::Menu(&MenuPage {
-    title: "Scroll",
+    title: Phrase::same("Scroll"),
     items: &ITEMS,
     states: None,
 });
@@ -63,7 +63,7 @@ static ROUTE_MENU: PageRoute = PageRoute::Menu(&MenuPage {
 static DISABLED_STATES: [Shared<u8>; 2] = [Shared::new(0b10), Shared::new(0)];
 
 static ROUTE_DISABLED: PageRoute = PageRoute::Menu(&MenuPage {
-    title: "Scroll",
+    title: Phrase::same("Scroll"),
     items: &ITEMS,
     states: Some(&DISABLED_STATES),
 });
@@ -78,12 +78,12 @@ static APP: App = App {
     confirm_descs: &[],
     line_inputs: &[],
     texts: Texts {
-        return_text: "Back",
-        cancel_text: "Cancel",
-        confirm_text: "OK",
-        on_text: "On",
-        off_text: "Off",
-        message_title: "Message",
+        return_text: Phrase::same("Back"),
+        cancel_text: Phrase::same("Cancel"),
+        confirm_text: Phrase::same("OK"),
+        on_text: Phrase::same("On"),
+        off_text: Phrase::same("Off"),
+        message_title: Phrase::same("Message"),
     },
 };
 
@@ -95,12 +95,12 @@ static APP_DISABLED: App = App {
     confirm_descs: &[],
     line_inputs: &[],
     texts: Texts {
-        return_text: "Back",
-        cancel_text: "Cancel",
-        confirm_text: "OK",
-        on_text: "On",
-        off_text: "Off",
-        message_title: "Message",
+        return_text: Phrase::same("Back"),
+        cancel_text: Phrase::same("Cancel"),
+        confirm_text: Phrase::same("OK"),
+        on_text: Phrase::same("On"),
+        off_text: Phrase::same("Off"),
+        message_title: Phrase::same("Message"),
     },
 };
 

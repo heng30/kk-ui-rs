@@ -2,7 +2,7 @@
 
 use kk_ui::{
     App, Frame, Glyphs, HomeItem, HomePage, Input, KEY_DOWN, KEY_OK, KEY_UP, KkUi, LineInput,
-    LineInputBinding, MenuAction, MenuItem, MenuPage, PageRoute, Texts, set_font,
+    LineInputBinding, MenuAction, MenuItem, MenuPage, PageRoute, Phrase, Texts, set_font,
 };
 
 kk_ui::event_ids! {
@@ -23,25 +23,25 @@ static ICON: [u8; 8] = [0; 8];
 
 static NAME: LineInput = LineInput::literal("");
 static LINE_INPUT: LineInputBinding = LineInputBinding {
-    title: "Name",
+    title: Phrase::same("Name"),
     value: &NAME,
     changed_event: EVENT_NAME,
 };
 static LINE_INPUTS: [&LineInputBinding; 1] = [&LINE_INPUT];
 
 static MENU_ITEMS: [MenuItem; 1] = [MenuItem {
-    label: "Name",
+    label: Phrase::same("Name"),
     action: MenuAction::LineInput(&LINE_INPUT),
 }];
 
 static ROUTE_MENU: PageRoute = PageRoute::Menu(&MenuPage {
-    title: "Menu",
+    title: Phrase::same("Menu"),
     items: &MENU_ITEMS,
     states: None,
 });
 
 static HOME_ITEMS: [HomeItem; 1] = [HomeItem {
-    label: "Menu",
+    label: Phrase::same("Menu"),
     icon: kk_ui::HomeIcon::Static(&ICON),
     target: &ROUTE_MENU,
 }];
@@ -57,12 +57,12 @@ static APP: App = App {
     confirm_descs: &[],
     line_inputs: &LINE_INPUTS,
     texts: Texts {
-        return_text: "Back",
-        cancel_text: "X",
-        confirm_text: "OK",
-        on_text: "On",
-        off_text: "Off",
-        message_title: "Message",
+        return_text: Phrase::same("Back"),
+        cancel_text: Phrase::same("X"),
+        confirm_text: Phrase::same("OK"),
+        on_text: Phrase::same("On"),
+        off_text: Phrase::same("Off"),
+        message_title: Phrase::same("Message"),
     },
 };
 

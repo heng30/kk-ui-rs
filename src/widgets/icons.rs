@@ -1,7 +1,7 @@
 //! 小图标与指示器：尖角、电池、Wi-Fi、转圈，以及 32×32 的静态图标。
 //!
 //! 绘制助手全部按整数坐标画，尺寸随参数缩放，和 [`Frame`] 的其它图元一样受裁剪窗口约束。
-//! 静态图标是 `assets/icons/statics/` 里的 XBM 位图，用 [`Frame::draw_xbm`] 按 32×32 画。
+//! 静态图标是 `assets/icons/statics/` 里的 XBM 位图，用 [`draw_xbm`] 按 32×32 画。
 
 use crate::gfx::Frame;
 
@@ -14,6 +14,26 @@ crate::static_icons! {
     ICON_WAVE = "wave",
     /// 32×32 XBM：关于设备。
     ICON_ABOUT = "about",
+}
+
+/// 绘制 XBM（行优先、字节内 LSB 在左）；位图放不下或尺寸超出画布时不画。
+pub fn draw_xbm(frame: &mut Frame<'_>, x: i16, y: i16, width: u16, height: u16, bitmap: &[u8]) {
+    let extent = frame.width().max(frame.height()) as u16;
+    if width == 0 || height == 0 || width > extent || height > extent {
+        return;
+    }
+    let stride = (width as usize).div_ceil(8);
+    for row in 0..height as usize {
+        for col in 0..width as usize {
+            let index = row * stride + (col >> 3);
+            let Some(byte) = bitmap.get(index) else {
+                return;
+            };
+            if byte & (1u8 << (col & 7)) != 0 {
+                frame.draw_pixel(x + col as i16, y + row as i16);
+            }
+        }
+    }
 }
 
 /// 圆周方向上 16 个等分点的单位偏移，放大 256 倍（Q8）。
@@ -127,6 +147,28 @@ mod tests {
             .iter()
             .map(|byte| byte.count_ones() as usize)
             .sum()
+    }
+
+    #[test]
+    fn an_xbm_lights_the_bits_it_is_given() {
+        // 8×8 位图，只有左上与右下两个像素亮。
+        let mut bitmap = [0u8; 8];
+        bitmap[0] = 1 << 0;
+        bitmap[7] = 1 << 7;
+        let mut buffer = [0u8; 128];
+        let mut frame = Frame::new(&mut buffer[..Frame::buffer_len(16, 16)], 16, 16);
+        draw_xbm(&mut frame, 2, 3, 8, 8, &bitmap);
+        let lit =
+            |x: i16, y: i16| frame.buffer()[(y as usize / 8) * 16 + x as usize] >> (y % 8) & 1 == 1;
+        assert!(lit(2, 3), "top-left bit must be set");
+        assert!(lit(9, 10), "bottom-right bit must be set");
+        assert!(!lit(3, 3), "the rest must stay clear");
+        let total: usize = frame
+            .buffer()
+            .iter()
+            .map(|byte| byte.count_ones() as usize)
+            .sum();
+        assert_eq!(total, 2);
     }
 
     #[test]

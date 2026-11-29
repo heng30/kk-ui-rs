@@ -3,7 +3,7 @@
 use super::{Overlay, OverlayType, Row};
 use crate::gfx::Frame;
 use crate::model::{BoolBinding, EVENT_NONE, InputEvent, InputSource};
-use crate::ui::{Q12_ONE, Runtime, Status};
+use crate::ui::{Phrase, Q12_ONE, Runtime, Status};
 use crate::widgets::utils;
 
 /// 取覆盖层里的开关绑定。
@@ -76,8 +76,8 @@ pub(crate) fn draw(rt: &mut Runtime<'_>, layout: &super::Layout) {
 /// 开关编辑器：关/开文字与滑块。
 fn draw_value(
     overlay: &Overlay,
-    on_text: &str,
-    off_text: &str,
+    on_text: Phrase,
+    off_text: Phrase,
     frame: &mut Frame<'_>,
     dx: i16,
     dy: i16,
@@ -88,7 +88,7 @@ fn draw_value(
     } else {
         Q12_ONE
     };
-    utils::draw_centered(frame, 31 + dx, 21 + dy, 14, off_text);
-    utils::draw_centered(frame, 83 + dx, 21 + dy, 14, on_text);
+    utils::draw_centered(frame, 31 + dx, 21 + dy, 14, off_text.get());
+    utils::draw_centered(frame, 83 + dx, 21 + dy, 14, on_text.get());
     crate::widgets::draw_switch(frame, 48 + dx, 22 + dy, 33, 14, on, progress);
 }

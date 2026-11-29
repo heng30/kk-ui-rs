@@ -5,7 +5,7 @@
 use super::{Overlay, OverlayType, Row};
 use crate::gfx::Frame;
 use crate::model::{ChoiceBinding, EVENT_NONE, InputAction, InputEvent};
-use crate::ui::{Q12_ONE, Runtime, Status};
+use crate::ui::{Phrase, Q12_ONE, Runtime, Status};
 use crate::widgets::utils::draw_centered;
 
 /// 取覆盖层里的枚举绑定。
@@ -17,12 +17,12 @@ fn binding(rt: &Runtime) -> &'static ChoiceBinding {
 }
 
 /// 标签表里的第 `index` 个标签；下标越界时为空串。
-fn label(binding: &ChoiceBinding, index: i32) -> &'static str {
+fn label(binding: &ChoiceBinding, index: i32) -> Phrase {
     binding
         .labels
         .get(index.max(0) as usize)
         .copied()
-        .unwrap_or("")
+        .unwrap_or(Phrase::same(""))
 }
 
 /// 打开枚举选择弹窗。
@@ -94,8 +94,8 @@ pub(crate) fn draw(rt: &mut Runtime<'_>, layout: &super::Layout) {
 
 /// 枚举选择：新旧标签纵向滚动切换。
 fn draw_value(overlay: &Overlay, entry: &ChoiceBinding, frame: &mut Frame<'_>, dx: i16, dy: i16) {
-    let previous = label(entry, overlay.previous);
-    let draft = label(entry, overlay.draft);
+    let previous = label(entry, overlay.previous).get();
+    let draft = label(entry, overlay.draft).get();
     frame.set_clip(39 + dx, 21 + dy, 46, 16);
     if overlay.value_moving {
         let offset = (16 * overlay.value_q12 as i32 / Q12_ONE as i32) as i16;

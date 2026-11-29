@@ -19,8 +19,7 @@ pub(crate) fn input(rt: &mut Runtime, event: InputEvent, now: u32) {
 
 /// 绘制标题、正文与确定键。
 pub(crate) fn draw(rt: &mut Runtime<'_>, layout: &super::Layout) {
-    let title = rt.app.texts.message_title;
-    super::draw_title(rt, layout, title);
+    super::draw_title(rt, layout, rt.app.texts.message_title);
     let text = rt.overlay.text;
     utils::draw_centered(&mut rt.frame, 8 + layout.dx, 23 + layout.dy, 112, text);
     super::draw_buttons(rt, layout, false);

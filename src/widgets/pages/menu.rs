@@ -6,8 +6,8 @@ use crate::model::{
     PageRoute, PageType,
 };
 use crate::ui::{
-    MENU_HEADER_HEIGHT, MENU_MS, PageState, ROW_HEIGHT, ROW_PITCH, Runtime, SPRING_CHIP, Status,
-    ease_q12, lerp_q12,
+    MENU_HEADER_HEIGHT, MENU_MS, PageState, Phrase, ROW_HEIGHT, ROW_PITCH, Runtime, SPRING_CHIP,
+    Status, ease_q12, lerp_q12,
 };
 use crate::widgets::{Scrollbar, chip, dialog, marquee, toggle, utils};
 
@@ -393,15 +393,15 @@ fn menu_value<'a>(rt: &Runtime, item: &MenuItem, buffer: &'a mut [u8; 20]) -> &'
         MenuAction::Int(binding) => utils::format_int(binding.value.get(), binding.unit, buffer),
         MenuAction::Bool(binding) => {
             if binding.value.get() {
-                rt.app.texts.on_text
+                rt.app.texts.on_text.get()
             } else {
-                rt.app.texts.off_text
+                rt.app.texts.off_text.get()
             }
         }
         MenuAction::Choice(binding) => binding
             .labels
             .get(binding.value.get() as usize)
-            .copied()
+            .map(Phrase::get)
             .unwrap_or(""),
         MenuAction::LineInput(binding) => {
             // 分两次读：一次取长度，一次拷字节，避开同时借用缓冲与文本。
@@ -458,7 +458,13 @@ pub(crate) fn menu_draw(
 
     rt.frame
         .set_clip(clip_x, 0, clip_width, MENU_HEADER_HEIGHT as u16);
-    utils::draw_centered(&mut rt.frame, x_offset, 1, screen_width as u16, page.title);
+    utils::draw_centered(
+        &mut rt.frame,
+        x_offset,
+        1,
+        screen_width as u16,
+        page.title.get(),
+    );
 
     rt.frame
         .set_clip(clip_x, MENU_HEADER_HEIGHT, clip_width, content_height);
@@ -478,7 +484,8 @@ pub(crate) fn menu_draw(
                 clip_right,
                 content_height,
             );
-            rt.frame.draw_text(8 + x_offset, y, app.texts.return_text);
+            rt.frame
+                .draw_text(8 + x_offset, y, app.texts.return_text.get());
             rt.frame
                 .set_clip(clip_x, MENU_HEADER_HEIGHT, clip_width, content_height);
             draw_enter_arrow(&mut rt.frame, screen_width - 18 + x_offset, y, true);
@@ -515,7 +522,7 @@ pub(crate) fn menu_draw(
             );
             draw_row_label(
                 rt,
-                item.label,
+                item.label.get(),
                 8 + x_offset,
                 y,
                 left - 2 - (8 + x_offset),
@@ -546,7 +553,7 @@ pub(crate) fn menu_draw(
             );
             draw_row_label(
                 rt,
-                item.label,
+                item.label.get(),
                 8 + x_offset,
                 y,
                 left - 2 - (8 + x_offset),
@@ -602,7 +609,7 @@ pub(crate) fn menu_draw(
             );
             draw_row_label(
                 rt,
-                item.label,
+                item.label.get(),
                 8 + x_offset,
                 y,
                 value_x - 2 - (8 + x_offset),
@@ -629,7 +636,7 @@ pub(crate) fn menu_draw(
             );
             draw_row_label(
                 rt,
-                item.label,
+                item.label.get(),
                 8 + x_offset,
                 y,
                 screen_width - 22 - 8,
@@ -655,7 +662,7 @@ pub(crate) fn menu_draw(
             );
             draw_row_label(
                 rt,
-                item.label,
+                item.label.get(),
                 8 + x_offset,
                 y,
                 right - 8,

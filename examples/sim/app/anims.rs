@@ -9,7 +9,7 @@ use kk_ui::{
     draw_anim_icon_at,
 };
 
-use super::tables::APP_NOW;
+use super::tables::{APP_NOW, PHRASE_TITLE_ANIMS};
 
 /// 页面上的 8 个动图，按绘制顺序排列。
 static ICONS: [&AnimIcon; 8] = [
@@ -88,7 +88,7 @@ impl CustomPageHandler for Anims {
         let frame: &mut Frame<'_> = ui.frame_mut();
         let height = frame.height();
         frame.set_clip(clip_x, 0, clip_width, height as u16);
-        frame.draw_text(4 + x_offset, 1, "动图");
+        frame.draw_text(4 + x_offset, 1, PHRASE_TITLE_ANIMS.get());
         for (index, anim) in ICONS.iter().enumerate() {
             let x = LEFT + (index % PER_ROW) as i16 * STEP_X + x_offset;
             let y = TOP + (index / PER_ROW) as i16 * STEP_Y;

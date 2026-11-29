@@ -144,7 +144,7 @@ impl CustomPageHandler for Wave {
         let frame: &mut Frame<'_> = ui.frame_mut();
         let (width, height) = (frame.width(), frame.height());
         frame.set_clip(clip_x, 0, clip_width, height as u16);
-        frame.draw_text(4 + x_offset, 1, "波形");
+        frame.draw_text(4 + x_offset, 1, PHRASE_TITLE_WAVE.get());
         frame.draw_text(width - 68 + x_offset, 1, "FPS:");
         FPS_TEXT.with(|text| {
             frame.draw_text(width - 36 + x_offset, 1, text);

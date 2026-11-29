@@ -3,6 +3,7 @@
 use crate::gfx::DrawMode;
 use crate::model::{HomeIcon, HomePage, InputAction, InputEvent, PageRoute, PageType};
 use crate::ui::{HOME_MS, PageState, Runtime, ease_q12, lerp_q12, round_q8};
+use crate::widgets::icons::draw_xbm;
 
 /// 首页标签框的宽度上限：画布宽度留 4 px 边距。
 fn home_label_limit(rt: &Runtime) -> i32 {
@@ -31,7 +32,7 @@ fn home_delta(index: usize, selected: u16, count: u16) -> i16 {
 
 /// 选中标签的高亮框宽度，Q8。
 fn home_label_width_q8(rt: &mut Runtime, page: &'static HomePage, selected: u16) -> i32 {
-    let label = page.items[selected as usize].label;
+    let label = page.items[selected as usize].label.get();
     let limit = home_label_limit(rt);
     let mut width = rt.frame.text_width(label) as i32 + 12;
     if width > limit {
@@ -46,7 +47,7 @@ fn home_text_spacing(rt: &mut Runtime, page: &'static HomePage) -> i16 {
     let limit = home_label_limit(rt).max(0) as u16;
     let mut maximum = 0u16;
     for item in page.items {
-        let width = rt.frame.text_width(item.label) + 12;
+        let width = rt.frame.text_width(item.label.get()) + 12;
         maximum = maximum.max(width);
     }
     maximum.min(limit) as i16 + 4
@@ -173,7 +174,7 @@ pub(crate) fn home_draw(
         let x = screen_width / 2 - 16 + delta * 64 + icon_offset + x_offset;
         if x < clip_right && x + 32 > clip_x {
             match item.icon {
-                HomeIcon::Static(bitmap) => rt.frame.draw_xbm(x, 8 + dy, 32, 32, bitmap),
+                HomeIcon::Static(bitmap) => draw_xbm(&mut rt.frame, x, 8 + dy, 32, 32, bitmap),
                 #[cfg(feature = "anim-icons")]
                 HomeIcon::Anim(anim) => {
                     let now = rt.last_update;
@@ -196,12 +197,12 @@ pub(crate) fn home_draw(
         rt.frame.set_clip(left, 44 + dy, (right - left) as u16, 20);
         for (index, item) in page.items.iter().enumerate() {
             let delta = home_delta(index, state.selected, page.items.len() as u16);
-            let text_width = rt.frame.text_width(item.label) as i16;
+            let text_width = rt.frame.text_width(item.label.get()) as i16;
             let text_x = (screen_width - text_width) / 2
                 + delta * text_spacing
                 + text_offset as i16
                 + x_offset;
-            rt.frame.draw_text(text_x, 46 + dy, item.label);
+            rt.frame.draw_text(text_x, 46 + dy, item.label.get());
         }
         rt.frame.set_draw_mode(DrawMode::Xor);
         rt.frame

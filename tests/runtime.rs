@@ -34,12 +34,12 @@ static APP: App = App {
     confirm_descs: &[],
     line_inputs: &[],
     texts: Texts {
-        return_text: "",
-        cancel_text: "",
-        confirm_text: "",
-        on_text: "",
-        off_text: "",
-        message_title: "",
+        return_text: Phrase::same(""),
+        cancel_text: Phrase::same(""),
+        confirm_text: Phrase::same(""),
+        on_text: Phrase::same(""),
+        off_text: Phrase::same(""),
+        message_title: Phrase::same(""),
     },
 };
 
@@ -309,11 +309,13 @@ fn phrases_follow_the_locale() {
     let _guard = exclusive();
     let mut rig = Rig::new();
     rig.ui.set_locale(Locale::En);
+    assert_eq!(PHRASE.get(), "On", "a bare phrase picks by locale too");
     assert_eq!(LABEL.with(|text| text.len()), 2, "english is picked first");
     PLAIN.with(|text| assert_eq!(text, "plain"));
 
     rig.ui.set_locale(Locale::Zh);
     assert_eq!(rig.ui.locale(), Locale::Zh);
+    assert_eq!(PHRASE.get(), "开");
     LABEL.with(|text| assert_eq!(text, "开"));
     PLAIN.with(|text| assert_eq!(text, "plain", "literals never translate"));
 

@@ -1,7 +1,8 @@
 //! 自绘页导航：Custom ↔ Custom 互跳、互跳后返回、跳到当前页、转场期间的改道与反向、弹窗期间的导航。
 
 use kk_ui::{
-    App, CustomPageHandler, Frame, Input, KEY_OK, KkUi, PageRoute, Runtime, Shared, Status, Texts,
+    App, CustomPageHandler, Frame, Input, KEY_OK, KkUi, PageRoute, Phrase, Runtime, Shared, Status,
+    Texts,
 };
 
 const WIDTH: i16 = 64;
@@ -83,12 +84,12 @@ static APP: App = App {
     confirm_descs: &[],
     line_inputs: &[],
     texts: Texts {
-        return_text: "",
-        cancel_text: "",
-        confirm_text: "",
-        on_text: "",
-        off_text: "",
-        message_title: "",
+        return_text: Phrase::same(""),
+        cancel_text: Phrase::same(""),
+        confirm_text: Phrase::same(""),
+        on_text: Phrase::same(""),
+        off_text: Phrase::same(""),
+        message_title: Phrase::same(""),
     },
 };
 

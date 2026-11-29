@@ -5,7 +5,9 @@ use kk_ui::{
     draw_focus, draw_progress_bar, draw_switch,
 };
 
-use super::tables::APP_NOW;
+use super::tables::{
+    APP_NOW, PHRASE_FOCUS, PHRASE_PROGRESS, PHRASE_SCROLL, PHRASE_SWITCH, PHRASE_TITLE_GADGETS,
+};
 
 /// 每格停留的毫秒数。
 const STEP_MS: u32 = 120;
@@ -90,19 +92,19 @@ impl CustomPageHandler for Gadgets {
         let frame: &mut Frame<'_> = ui.frame_mut();
         let (width, height) = (frame.width(), frame.height());
         frame.set_clip(clip_x, 0, clip_width, height as u16);
-        frame.draw_text(4 + x_offset, 1, "控件");
+        frame.draw_text(4 + x_offset, 1, PHRASE_TITLE_GADGETS.get());
 
         let bar_width = (width - 52).max(5) as u16;
-        frame.draw_text(4 + x_offset, 22, "进度");
+        frame.draw_text(4 + x_offset, 22, PHRASE_PROGRESS.get());
         draw_progress_bar(frame, 44 + x_offset, 24, bar_width, 10, phase, 100);
 
         let knob = (phase as u32 * 4096 / 100) as u16;
-        frame.draw_text(4 + x_offset, 46, "开关");
+        frame.draw_text(4 + x_offset, 46, PHRASE_SWITCH.get());
         draw_switch(frame, 44 + x_offset, 46, 26, 12, true, knob);
         draw_switch(frame, 76 + x_offset, 46, 26, 12, false, 4096 - knob);
 
         let track = (height - 100).clamp(8, 24);
-        frame.draw_text(4 + x_offset, 70, "滚动");
+        frame.draw_text(4 + x_offset, 70, PHRASE_SCROLL.get());
         frame.draw_frame(44 + x_offset, 72, bar_width, track as u16);
         Scrollbar {
             x: 44 + x_offset + bar_width as i16 - 5,
@@ -117,7 +119,7 @@ impl CustomPageHandler for Gadgets {
         }
         .draw(frame);
 
-        frame.draw_text(4 + x_offset, height - 20, "焦点");
+        frame.draw_text(4 + x_offset, height - 20, PHRASE_FOCUS.get());
         draw_focus(frame, 44 + x_offset, height - 20, bar_width, 16, 4);
         frame.reset_clip();
     }

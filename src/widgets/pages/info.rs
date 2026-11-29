@@ -17,7 +17,7 @@ fn info_page(state: &PageState) -> &'static InfoPage {
 
 /// 信息页标题栏高度；无标题时为 0。
 fn info_header_height(page: &InfoPage) -> i16 {
-    if page.title.is_empty() {
+    if page.title.get().is_empty() {
         0
     } else {
         INFO_HEADER_HEIGHT
@@ -137,7 +137,13 @@ pub(crate) fn info_draw(
 
     if header != 0 {
         rt.frame.set_clip(clip_x, 0, clip_width, header as u16);
-        utils::draw_centered(&mut rt.frame, x_offset, 1, screen_width as u16, page.title);
+        utils::draw_centered(
+            &mut rt.frame,
+            x_offset,
+            1,
+            screen_width as u16,
+            page.title.get(),
+        );
         rt.frame
             .draw_hline(x_offset, header - 1, (screen_width - 3) as u16);
         info_close_icon(&mut rt.frame, x_offset);
@@ -174,7 +180,7 @@ pub(crate) fn info_draw(
                     (name_right - name_left) as u16,
                     (screen_height - header) as u16,
                 );
-                rt.frame.draw_text(6 + x_offset, y, row.name);
+                rt.frame.draw_text(6 + x_offset, y, row.name.get());
             }
             rt.frame.set_clip(
                 content_left,
@@ -186,7 +192,7 @@ pub(crate) fn info_draw(
                 rt.frame.draw_text(value_x, y, value);
             });
         } else {
-            rt.frame.draw_text(6 + x_offset, y, row.name);
+            rt.frame.draw_text(6 + x_offset, y, row.name.get());
         }
     }
     rt.frame

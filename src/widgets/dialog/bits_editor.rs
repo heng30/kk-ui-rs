@@ -121,7 +121,8 @@ pub(crate) fn draw(rt: &mut Runtime<'_>, layout: &super::Layout) {
             256
         };
         toggle::draw_mark(&mut rt.frame, 18 + dx, y + 3, on, pop);
-        rt.frame.draw_text(31 + dx, y, entry.labels[index as usize]);
+        rt.frame
+            .draw_text(31 + dx, y, entry.labels[index as usize].get());
     }
     layout.apply_clip(&mut rt.frame);
     super::draw_buttons(rt, layout, true);

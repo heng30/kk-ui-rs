@@ -7,7 +7,11 @@ use super::tables::*;
 
 pub(super) fn update_progress_text(progress: u16, manual: bool) {
     let mut buffer = [0u8; 20];
-    let prefix = if manual { "手动 " } else { "自动 " };
+    let prefix = if manual {
+        PHRASE_MANUAL.get()
+    } else {
+        PHRASE_AUTO.get()
+    };
     let mut text = [0u8; 20];
     let prefix_len = prefix.len();
     text[..prefix_len].copy_from_slice(prefix.as_bytes());
@@ -50,7 +54,11 @@ pub(super) fn format_u32<'a>(value: u32, unit: &str, buffer: &'a mut [u8; 20]) -
 const LOADING_MS: u32 = 1200;
 
 fn update_switch_text() {
-    SWITCH_TEXT.set(if DEMO_SWITCH.get() { "开" } else { "关" });
+    SWITCH_TEXT.set_phrase(if DEMO_SWITCH.get() {
+        &PHRASE_ON
+    } else {
+        &PHRASE_OFF
+    });
 }
 
 /// 把共享值刷回文案（右列、信息页与演示页都要看这些文本）。
@@ -104,14 +112,14 @@ fn toast(ui: &mut KkUi<'_>, text: &'static str, duration: u32) {
 
 /// 本屏背光接 GND，没有对比度控制：把「屏幕亮度」标成禁用。
 fn mark_brightness_unsupported(ui: &mut KkUi<'_>) {
-    BRIGHTNESS_STATE.set("不支持");
+    BRIGHTNESS_STATE.set_phrase(&PHRASE_UNSUPPORTED);
     ui.set_menu_item_state(&ROUTE_SETTINGS, 0, ItemState::Disabled);
 }
 
 /// 屏幕亮度依赖 OLED 的对比度命令；只能如实上报不支持。
 fn report_brightness_unsupported(ui: &mut KkUi<'_>) {
     mark_brightness_unsupported(ui);
-    toast(ui, "亮度不支持", 0);
+    toast(ui, PHRASE_BRIGHTNESS_TOAST.get(), 0);
 }
 
 /// 演示用：闲置多久报告「变暗」（毫秒）。
@@ -190,15 +198,15 @@ fn update_power_text(ui: &mut KkUi<'_>) {
     let mut buffer = [0u8; 20];
     let idle = ui.idle_ms() / 1000;
     IDLE_TEXT.set(format_u32(idle, "s", &mut buffer));
-    PHASE_TEXT.set(match ui.power_phase() {
-        PowerPhase::Awake => "正常",
-        PowerPhase::Dim => "变暗",
-        PowerPhase::Sleep => "息屏",
+    PHASE_TEXT.set_phrase(match ui.power_phase() {
+        PowerPhase::Awake => &PHRASE_AWAKE,
+        PowerPhase::Dim => &PHRASE_DIM,
+        PowerPhase::Sleep => &PHRASE_SLEEP,
     });
     let mut buffer = [0u8; 20];
     let dirty = ui.take_dirty_pages();
     if dirty == u32::MAX {
-        DIRTY_TEXT.set("全部");
+        DIRTY_TEXT.set_phrase(&PHRASE_ALL_PAGES);
     } else {
         let pages = ui.frame().pages();
         let mut text = [0u8; 20];
@@ -233,11 +241,11 @@ pub fn process_events(ui: &mut KkUi<'_>) {
                 report_brightness_unsupported(ui);
             }
             EVENT_SHOW_MESSAGE => {
-                ui.show_message("确定关闭", EVENT_MESSAGE_ACKNOWLEDGED);
+                ui.show_message(PHRASE_CLOSE_HINT.get(), EVENT_MESSAGE_ACKNOWLEDGED);
             }
-            EVENT_SHOW_TOAST => toast(ui, "这是 Toast 提示", 0),
+            EVENT_SHOW_TOAST => toast(ui, PHRASE_TOAST_DEMO.get(), 0),
             EVENT_SHOW_LOADING => {
-                if ui.show_loading("正在加载") == Status::Ok {
+                if ui.show_loading(PHRASE_LOADING.get()) == Status::Ok {
                     LOADING_UNTIL.set(APP_NOW.get().wrapping_add(LOADING_MS));
                 }
             }
@@ -245,7 +253,7 @@ pub fn process_events(ui: &mut KkUi<'_>) {
                 update_switch_text();
                 ui.mark_settings_dirty();
                 ui.invalidate();
-                toast(ui, "设置已更新", 0);
+                toast(ui, PHRASE_SETTINGS_UPDATED.get(), 0);
             }
             EVENT_INTERVAL_CHANGED => {
                 let mut buffer = [0u8; 20];
@@ -255,28 +263,28 @@ pub fn process_events(ui: &mut KkUi<'_>) {
                     &mut buffer,
                 ));
                 ui.invalidate();
-                toast(ui, "设置已更新", 0);
+                toast(ui, PHRASE_SETTINGS_UPDATED.get(), 0);
             }
             EVENT_BRIGHTNESS_CHANGED => {
                 let mut buffer = [0u8; 20];
                 BRIGHTNESS_TEXT.set(format_u32(BRIGHTNESS.get() as u32, "%", &mut buffer));
                 ui.invalidate();
-                toast(ui, "亮度不支持", 0);
+                toast(ui, PHRASE_BRIGHTNESS_TOAST.get(), 0);
             }
             EVENT_ADVANCED_VISIBILITY_CHANGED | EVENT_DEMO_LOCK_CHANGED => {
                 apply_component_state(ui);
-                toast(ui, "设置已更新", 0);
+                toast(ui, PHRASE_SETTINGS_UPDATED.get(), 0);
             }
-            EVENT_ADVANCED_ACTION => toast(ui, "操作已触发", 0),
+            EVENT_ADVANCED_ACTION => toast(ui, PHRASE_ACTION_FIRED.get(), 0),
             EVENT_TRANSITION_CHANGED => {
                 apply_transition(ui);
-                toast(ui, "转场已切换", 0);
+                toast(ui, PHRASE_TRANSITION_SWITCHED.get(), 0);
             }
             EVENT_LEVEL_CHANGED | EVENT_CHANNELS_CHANGED | EVENT_REFRESH_CHANGED => {
                 if event == EVENT_LEVEL_CHANGED {
                     ui.mark_settings_dirty();
                 }
-                toast(ui, "组件已更新", 0)
+                toast(ui, PHRASE_COMPONENTS_UPDATED.get(), 0)
             }
             EVENT_TIMER_TICK => {
                 TICKS.set(TICKS.get().saturating_add(1));
@@ -294,6 +302,8 @@ pub fn process_events(ui: &mut KkUi<'_>) {
             }
             EVENT_LOCALE_CHANGED => {
                 ui.set_locale(locale_from_flag());
+                // 进度文案把前缀写进了缓冲，切语言后要重拼一次。
+                refresh_parameter_texts();
                 toast(ui, PHRASE_LOCALE_TOAST.pick(ui.locale()), 0);
                 ui.invalidate();
             }

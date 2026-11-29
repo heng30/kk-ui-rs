@@ -64,7 +64,7 @@ enum Command {
         #[arg(short, long, default_value = "font")]
         out: PathBuf,
     },
-    /// Convert an image into a 1 bit XBM bitmap (bit order matches Frame::draw_xbm)
+    /// Convert an image into a 1 bit XBM bitmap (bit order matches kk_ui::draw_xbm)
     Icon {
         /// Source image: png, jpeg or webp
         image: PathBuf,

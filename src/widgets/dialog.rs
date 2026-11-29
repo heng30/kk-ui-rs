@@ -19,8 +19,8 @@ use crate::gfx::{DrawMode, Frame};
 use crate::model::{EVENT_NONE, EventId, InputAction, InputEvent, MAX_BITS, PageType};
 use crate::ui::{
     BOOL_VALUE_MS, Curve, DIALOG_CLOSE_MS, DIALOG_OPEN_MS, FOCUS_MS, INT_VALUE_MS,
-    MENU_HEADER_HEIGHT, Q12_ONE, Runtime, SPRING_BOUNCY, Status, curve_q12, ease_q12, lerp_q12,
-    round_q8,
+    MENU_HEADER_HEIGHT, Phrase, Q12_ONE, Runtime, SPRING_BOUNCY, Status, curve_q12, ease_q12,
+    lerp_q12, round_q8,
 };
 use crate::widgets::{self, utils};
 
@@ -282,8 +282,14 @@ fn apply_value(rt: &mut Runtime, next: i32, increase: bool, now: u32) {
 }
 
 /// 弹窗标题与标题下的分隔线。
-pub(crate) fn draw_title(rt: &mut Runtime<'_>, layout: &Layout, title: &str) {
-    utils::draw_centered(&mut rt.frame, 10 + layout.dx, 3 + layout.dy, 108, title);
+pub(crate) fn draw_title(rt: &mut Runtime<'_>, layout: &Layout, title: Phrase) {
+    utils::draw_centered(
+        &mut rt.frame,
+        10 + layout.dx,
+        3 + layout.dy,
+        108,
+        title.get(),
+    );
     rt.frame.draw_hline(12 + layout.dx, 19 + layout.dy, 104);
 }
 
@@ -297,14 +303,14 @@ pub(crate) fn draw_buttons(rt: &mut Runtime<'_>, layout: &Layout, cancel: bool) 
             15 + layout.dx,
             y,
             36,
-            rt.app.texts.cancel_text,
+            rt.app.texts.cancel_text.get(),
         );
         utils::draw_centered(
             &mut rt.frame,
             77 + layout.dx,
             y,
             36,
-            rt.app.texts.confirm_text,
+            rt.app.texts.confirm_text.get(),
         );
     } else {
         utils::draw_centered(
@@ -312,7 +318,7 @@ pub(crate) fn draw_buttons(rt: &mut Runtime<'_>, layout: &Layout, cancel: bool) 
             46 + layout.dx,
             y,
             36,
-            rt.app.texts.confirm_text,
+            rt.app.texts.confirm_text.get(),
         );
     }
 }

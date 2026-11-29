@@ -2,7 +2,7 @@
 
 use kk_ui::{
     App, BitsBinding, ChipBinding, ChoiceBinding, Frame, Glyphs, HomePage, Input, KEY_DOWN, KEY_OK,
-    KEY_UP, KkUi, MenuAction, MenuItem, MenuPage, PageRoute, Shared, Texts, set_font,
+    KEY_UP, KkUi, MenuAction, MenuItem, MenuPage, PageRoute, Phrase, Shared, Texts, set_font,
 };
 
 kk_ui::event_ids! {
@@ -29,47 +29,59 @@ static REFRESH: Shared<u16> = Shared::new(0);
 
 static MENU_ITEMS: [MenuItem; 3] = [
     MenuItem {
-        label: "Level",
+        label: Phrase::same("Level"),
         action: MenuAction::Chip(&CHIP_LEVEL),
     },
     MenuItem {
-        label: "Channels",
+        label: Phrase::same("Channels"),
         action: MenuAction::Bits(&BITS_CHANNELS),
     },
     MenuItem {
-        label: "Refresh",
+        label: Phrase::same("Refresh"),
         action: MenuAction::Choice(&CHOICE_REFRESH),
     },
 ];
 
 static HOME_ITEMS: [kk_ui::HomeItem; 1] = [kk_ui::HomeItem {
-    label: "Menu",
+    label: Phrase::same("Menu"),
     icon: kk_ui::HomeIcon::Static(&ICON),
     target: &ROUTE_MENU,
 }];
 
 static ROUTE_HOME: PageRoute = PageRoute::Home(&HomePage { items: &HOME_ITEMS });
 static ROUTE_MENU: PageRoute = PageRoute::Menu(&MenuPage {
-    title: "Menu",
+    title: Phrase::same("Menu"),
     items: &MENU_ITEMS,
     states: None,
 });
 static ROUTES: [&PageRoute; 2] = [&ROUTE_HOME, &ROUTE_MENU];
 
 static CHIP_LEVEL: ChipBinding = ChipBinding {
-    levels: &["Low", "Mid", "High"],
+    levels: &[
+        Phrase::same("Low"),
+        Phrase::same("Mid"),
+        Phrase::same("High"),
+    ],
     value: &LEVEL,
     changed_event: EVENT_LEVEL,
 };
 static BITS_CHANNELS: BitsBinding = BitsBinding {
-    title: "Channels",
-    labels: &["CH0", "CH1", "CH2"],
+    title: Phrase::same("Channels"),
+    labels: &[
+        Phrase::same("CH0"),
+        Phrase::same("CH1"),
+        Phrase::same("CH2"),
+    ],
     value: &CHANNELS,
     changed_event: EVENT_CHANNELS,
 };
 static CHOICE_REFRESH: ChoiceBinding = ChoiceBinding {
-    title: "Refresh",
-    labels: &["30Hz", "60Hz", "120Hz"],
+    title: Phrase::same("Refresh"),
+    labels: &[
+        Phrase::same("30Hz"),
+        Phrase::same("60Hz"),
+        Phrase::same("120Hz"),
+    ],
     value: &REFRESH,
     changed_event: EVENT_REFRESH,
 };
@@ -82,12 +94,12 @@ static APP: App = App {
     confirm_descs: &[],
     line_inputs: &[],
     texts: Texts {
-        return_text: "Back",
-        cancel_text: "Cancel",
-        confirm_text: "OK",
-        on_text: "On",
-        off_text: "Off",
-        message_title: "Message",
+        return_text: Phrase::same("Back"),
+        cancel_text: Phrase::same("Cancel"),
+        confirm_text: Phrase::same("OK"),
+        on_text: Phrase::same("On"),
+        off_text: Phrase::same("Off"),
+        message_title: Phrase::same("Message"),
     },
 };
 

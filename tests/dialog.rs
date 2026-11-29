@@ -5,7 +5,7 @@
 
 use kk_ui::{
     App, BoolBinding, ConfirmDesc, Frame, Glyphs, HomePage, Input, IntBinding, KEY_DOWN, KEY_OK,
-    KkUi, MenuAction, MenuItem, MenuPage, PageRoute, Shared, Texts, set_font,
+    KkUi, MenuAction, MenuItem, MenuPage, PageRoute, Phrase, Shared, Texts, set_font,
 };
 
 kk_ui::event_ids! {
@@ -37,22 +37,22 @@ static INT_VALUE: Shared<i32> = Shared::new(10);
 static BOOL_VALUE: Shared<bool> = Shared::new(false);
 
 static HOME_ITEMS: [kk_ui::HomeItem; 1] = [kk_ui::HomeItem {
-    label: "Menu",
+    label: Phrase::same("Menu"),
     icon: kk_ui::HomeIcon::Static(&ICON),
     target: &ROUTE_MENU,
 }];
 
 static MENU_ITEMS: [MenuItem; 3] = [
     MenuItem {
-        label: "Level",
+        label: Phrase::same("Level"),
         action: MenuAction::Int(&INT_LEVEL),
     },
     MenuItem {
-        label: "Switch",
+        label: Phrase::same("Switch"),
         action: MenuAction::Bool(&BOOL_SWITCH),
     },
     MenuItem {
-        label: "Reset",
+        label: Phrase::same("Reset"),
         action: MenuAction::Confirm(&CONFIRM_RESET),
     },
 ];
@@ -60,13 +60,13 @@ static MENU_ITEMS: [MenuItem; 3] = [
 /// 测试用页面：首页 → 菜单。
 static ROUTE_HOME: PageRoute = PageRoute::Home(&HomePage { items: &HOME_ITEMS });
 static ROUTE_MENU: PageRoute = PageRoute::Menu(&MenuPage {
-    title: "Menu",
+    title: Phrase::same("Menu"),
     items: &MENU_ITEMS,
     states: None,
 });
 static ROUTES: [&PageRoute; 2] = [&ROUTE_HOME, &ROUTE_MENU];
 static INT_LEVEL: IntBinding = IntBinding {
-    title: "Level",
+    title: Phrase::same("Level"),
     value: &INT_VALUE,
     minimum: 0,
     maximum: 100,
@@ -75,12 +75,12 @@ static INT_LEVEL: IntBinding = IntBinding {
     changed_event: EVENT_INT,
 };
 static BOOL_SWITCH: BoolBinding = BoolBinding {
-    title: "Switch",
+    title: Phrase::same("Switch"),
     value: &BOOL_VALUE,
     changed_event: EVENT_BOOL,
 };
 static CONFIRM_RESET: ConfirmDesc = ConfirmDesc {
-    text: "Reset?",
+    text: Phrase::same("Reset?"),
     confirmed_event: EVENT_CONFIRMED,
     cancelled_event: EVENT_CANCELLED,
 };
@@ -96,12 +96,12 @@ static APP: App = App {
     confirm_descs: &CONFIRMS,
     line_inputs: &[],
     texts: Texts {
-        return_text: "Back",
-        cancel_text: "Cancel",
-        confirm_text: "OK",
-        on_text: "On",
-        off_text: "Off",
-        message_title: "Message",
+        return_text: Phrase::same("Back"),
+        cancel_text: Phrase::same("Cancel"),
+        confirm_text: Phrase::same("OK"),
+        on_text: Phrase::same("On"),
+        off_text: Phrase::same("Off"),
+        message_title: Phrase::same("Message"),
     },
 };
 

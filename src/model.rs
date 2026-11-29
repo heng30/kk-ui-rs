@@ -108,6 +108,12 @@ impl Text {
         }
     }
 
+    /// 换成另一条双语文案，之后按当前语言绘制。
+    pub fn set_phrase(&self, phrase: &'static Phrase) {
+        self.len.set(0);
+        self.phrase.set(Some(phrase));
+    }
+
     /// 覆盖内容；超出 [`TEXT_LEN`] 的部分按字符边界截断。写入后不再是双语文本。
     pub fn set(&self, text: &str) {
         let source = text.as_bytes();
@@ -337,8 +343,8 @@ pub enum HomeIcon {
 
 /// 首页的一个图标入口。
 pub struct HomeItem {
-    /// 文字标签。
-    pub label: &'static str,
+    /// 文字标签，按当前语言取一条。
+    pub label: Phrase,
     /// 32×32 图标：静态 XBM 或 32 档动图。
     pub icon: HomeIcon,
     /// 选中后进入的页面。
@@ -376,16 +382,16 @@ pub enum MenuAction {
 
 /// 菜单项。
 pub struct MenuItem {
-    /// 标签。
-    pub label: &'static str,
+    /// 标签，按当前语言取一条。
+    pub label: Phrase,
     /// 激活后的动作。
     pub action: MenuAction,
 }
 
 /// 菜单页。
 pub struct MenuPage {
-    /// 标题。
-    pub title: &'static str,
+    /// 标题，按当前语言取一条。
+    pub title: Phrase,
     /// 条目表。
     pub items: &'static [MenuItem],
     /// 可选的条目状态表，每字节压 4 个 2 bit 状态。
@@ -407,24 +413,24 @@ pub enum ItemState {
 
 /// 信息页的一行。
 pub struct InfoRow {
-    /// 名称。
-    pub name: &'static str,
+    /// 名称，按当前语言取一条。
+    pub name: Phrase,
     /// 取值；空文本表示不绘制右列。
     pub value: &'static Text,
 }
 
 /// 信息页。
 pub struct InfoPage {
-    /// 标题；空表示不画标题栏。
-    pub title: &'static str,
+    /// 标题，按当前语言取一条；英文为空表示不画标题栏。
+    pub title: Phrase,
     /// 行表。
     pub rows: &'static [InfoRow],
 }
 
 /// 整数编辑器绑定。
 pub struct IntBinding {
-    /// 标题。
-    pub title: &'static str,
+    /// 标题，按当前语言取一条。
+    pub title: Phrase,
     /// 绑定的值。
     pub value: &'static Shared<i32>,
     /// 最小值。
@@ -441,8 +447,8 @@ pub struct IntBinding {
 
 /// 开关编辑器绑定。
 pub struct BoolBinding {
-    /// 标题。
-    pub title: &'static str,
+    /// 标题，按当前语言取一条。
+    pub title: Phrase,
     /// 绑定的值。
     pub value: &'static Shared<bool>,
     /// 提交后入队的事件。
@@ -453,8 +459,8 @@ pub struct BoolBinding {
 ///
 /// 画在菜单行的右列，按 OK 在段之间循环，选中即生效。
 pub struct ChipBinding {
-    /// 各段的文字。
-    pub levels: &'static [&'static str],
+    /// 各段的文字，每段按当前语言取一条。
+    pub levels: &'static [Phrase],
     /// 绑定的值。
     pub value: &'static Shared<u8>,
     /// 换档后入队的事件。
@@ -465,10 +471,10 @@ pub struct ChipBinding {
 ///
 /// 弹窗里上/下选位、确定翻转，走到列表尽头按确定会把焦点交给按钮；提交后入队事件。
 pub struct BitsBinding {
-    /// 弹窗标题。
-    pub title: &'static str,
-    /// 每位的名字，位数就是它的长度，最多 [`MAX_BITS`]。
-    pub labels: &'static [&'static str],
+    /// 弹窗标题，按当前语言取一条。
+    pub title: Phrase,
+    /// 每位的名字，位数就是它的长度，最多 [`MAX_BITS`]；每项按当前语言取一条。
+    pub labels: &'static [Phrase],
     /// 绑定的值，第 `n` 位对应第 `n` 个名字。
     pub value: &'static Shared<u32>,
     /// 提交后入队的事件。
@@ -477,8 +483,8 @@ pub struct BitsBinding {
 
 /// 文本绑定：菜单行右列显示当前文字，按 OK 打开文本编辑器改写。
 pub struct LineInputBinding {
-    /// 标题。
-    pub title: &'static str,
+    /// 标题，按当前语言取一条。
+    pub title: Phrase,
     /// 绑定的文字。
     pub value: &'static LineInput,
     /// 提交后入队的事件。
@@ -487,10 +493,10 @@ pub struct LineInputBinding {
 
 /// 枚举选择绑定：值就是标签表里的下标。
 pub struct ChoiceBinding {
-    /// 标题。
-    pub title: &'static str,
-    /// 可选标签。
-    pub labels: &'static [&'static str],
+    /// 标题，按当前语言取一条。
+    pub title: Phrase,
+    /// 可选标签，每项按当前语言取一条。
+    pub labels: &'static [Phrase],
     /// 绑定的值。
     pub value: &'static Shared<u16>,
     /// 提交后入队的事件。
@@ -502,8 +508,8 @@ pub const MAX_BITS: u8 = 8;
 
 /// 确认框描述。
 pub struct ConfirmDesc {
-    /// 正文，可用 `\n` 分成两行。
-    pub text: &'static str,
+    /// 正文，可用 `\n` 分成两行；按当前语言取一条。
+    pub text: Phrase,
     /// 确认事件。
     pub confirmed_event: EventId,
     /// 取消事件。
@@ -513,17 +519,17 @@ pub struct ConfirmDesc {
 /// 固定文案。
 pub struct Texts {
     /// 菜单里的返回项。
-    pub return_text: &'static str,
+    pub return_text: Phrase,
     /// 取消。
-    pub cancel_text: &'static str,
+    pub cancel_text: Phrase,
     /// 确定。
-    pub confirm_text: &'static str,
+    pub confirm_text: Phrase,
     /// 开。
-    pub on_text: &'static str,
+    pub on_text: Phrase,
     /// 关。
-    pub off_text: &'static str,
+    pub off_text: Phrase,
     /// 消息框标题。
-    pub message_title: &'static str,
+    pub message_title: Phrase,
 }
 
 /// 整个应用描述。

@@ -536,33 +536,6 @@ impl<'a> Frame<'a> {
         }
     }
 
-    /// 绘制 XBM（行优先、字节内 LSB 在左）。
-    pub fn draw_xbm(&mut self, x: i16, y: i16, width: u16, height: u16, bitmap: &[u8]) {
-        let extent = self.width.max(self.height) as u16;
-        if width == 0 || height == 0 || width > extent || height > extent {
-            return;
-        }
-        if !self.clip_intersects(
-            x as i32,
-            y as i32,
-            x as i32 + width as i32,
-            y as i32 + height as i32,
-        ) {
-            return;
-        }
-        let stride = (width as usize).div_ceil(8);
-        for row in 0..height as usize {
-            for col in 0..width as usize {
-                let index = row * stride + (col >> 3);
-                let Some(byte) = bitmap.get(index) else {
-                    return;
-                };
-                let on = byte & (1u8 << (col & 7)) != 0;
-                self.plot(x + col as i16, y + row as i16, on);
-            }
-        }
-    }
-
     /// 按全局字体绘制 UTF-8 单行字符串，返回累计步进宽度；未设置字体时为空操作。
     pub fn draw_text(&mut self, x: i16, y: i16, text: &str) -> i16 {
         font::draw_text(self, x, y, text)

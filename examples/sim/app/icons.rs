@@ -5,7 +5,9 @@ use kk_ui::{
     draw_chevron, draw_spinner, draw_wifi,
 };
 
-use super::tables::APP_NOW;
+use super::tables::{
+    APP_NOW, PHRASE_ARROWS, PHRASE_BATTERY, PHRASE_SPINNER, PHRASE_TITLE_ICONS, PHRASE_WIFI,
+};
 
 /// 转圈每格停留的毫秒数。
 const SPIN_STEP_MS: u32 = 120;
@@ -86,22 +88,22 @@ impl CustomPageHandler for Icons {
         let frame: &mut Frame<'_> = ui.frame_mut();
         let (width, height) = (frame.width(), frame.height());
         frame.set_clip(clip_x, 0, clip_width, height as u16);
-        frame.draw_text(4 + x_offset, 1, "图标");
+        frame.draw_text(4 + x_offset, 1, PHRASE_TITLE_ICONS.get());
 
-        frame.draw_text(4 + x_offset, 22, "电池");
+        frame.draw_text(4 + x_offset, 22, PHRASE_BATTERY.get());
         for (index, level) in [0u16, 2048, 4096].into_iter().enumerate() {
             draw_battery(frame, 50 + index as i16 * 22 + x_offset, 27, level);
         }
 
-        frame.draw_text(4 + x_offset, 46, "无线");
+        frame.draw_text(4 + x_offset, 46, PHRASE_WIFI.get());
         draw_wifi(frame, 50 + x_offset, 52, true);
         draw_wifi(frame, 72 + x_offset, 52, false);
 
-        frame.draw_text(4 + x_offset, 70, "箭头");
+        frame.draw_text(4 + x_offset, 70, PHRASE_ARROWS.get());
         draw_chevron(frame, 52 + x_offset, 78, false, 5);
         draw_chevron(frame, 72 + x_offset, 78, true, 5);
 
-        frame.draw_text(4 + x_offset, 94, "转圈");
+        frame.draw_text(4 + x_offset, 94, PHRASE_SPINNER.get());
         draw_spinner(frame, width - 24 + x_offset, 102, 8, state.phase);
         frame.reset_clip();
     }

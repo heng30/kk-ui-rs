@@ -20,7 +20,7 @@ pub(crate) fn open(rt: &mut Runtime, entry: &'static ConfirmDesc, now: u32) -> S
         rt,
         OverlayType::Confirm,
         Some(Row::Confirm(entry)),
-        entry.text,
+        entry.text.get(),
         EVENT_NONE,
         now,
     )

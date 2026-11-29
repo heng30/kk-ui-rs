@@ -7,7 +7,7 @@
 use kk_ui::anim_icons::{ACTIVITY_32, ACTIVITY_48, ACTIVITY_64};
 use kk_ui::{
     AnimIcon, App, Frame, Glyphs, HomeIcon, HomeItem, HomePage, IconSize, Input, KkUi, MenuPage,
-    PageRoute, Status, Texts, draw_anim_icon, draw_anim_icon_at, set_font,
+    PageRoute, Phrase, Status, Texts, draw_anim_icon, draw_anim_icon_at, set_font,
 };
 
 /// 动图某一帧的置位像素必须原样落到帧缓冲的对应坐标。
@@ -111,7 +111,7 @@ static GLYPHS: Glyphs = Glyphs {
 };
 
 static TEXT_TARGET: PageRoute = PageRoute::Menu(&MenuPage {
-    title: "T",
+    title: Phrase::same("T"),
     items: &[],
     states: None,
 });
@@ -119,12 +119,12 @@ static TEXT_TARGET: PageRoute = PageRoute::Menu(&MenuPage {
 /// 首页入口：一个动图加一个静态图标。
 static MIXED_ITEMS: [HomeItem; 2] = [
     HomeItem {
-        label: "A",
+        label: Phrase::same("A"),
         icon: HomeIcon::Anim(&ACTIVITY_32),
         target: &TEXT_TARGET,
     },
     HomeItem {
-        label: "B",
+        label: Phrase::same("B"),
         icon: HomeIcon::Static(&STATIC_ICON),
         target: &TEXT_TARGET,
     },
@@ -133,12 +133,12 @@ static MIXED_ITEMS: [HomeItem; 2] = [
 /// 首页入口：只有静态图标。
 static STATIC_ITEMS: [HomeItem; 2] = [
     HomeItem {
-        label: "A",
+        label: Phrase::same("A"),
         icon: HomeIcon::Static(&STATIC_ICON),
         target: &TEXT_TARGET,
     },
     HomeItem {
-        label: "B",
+        label: Phrase::same("B"),
         icon: HomeIcon::Static(&STATIC_ICON),
         target: &TEXT_TARGET,
     },
@@ -173,12 +173,12 @@ static MIXED_ROUTES: [&PageRoute; 2] = [&ROUTE_MIXED, &TEXT_TARGET];
 static STATIC_ROUTES: [&PageRoute; 2] = [&ROUTE_STATIC, &TEXT_TARGET];
 
 const TEXTS: Texts = Texts {
-    return_text: "Back",
-    cancel_text: "Cancel",
-    confirm_text: "OK",
-    on_text: "On",
-    off_text: "Off",
-    message_title: "Message",
+    return_text: Phrase::same("Back"),
+    cancel_text: Phrase::same("Cancel"),
+    confirm_text: Phrase::same("OK"),
+    on_text: Phrase::same("On"),
+    off_text: Phrase::same("Off"),
+    message_title: Phrase::same("Message"),
 };
 
 /// 在一台 128×64 的画布上起一个首页。
