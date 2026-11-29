@@ -57,6 +57,56 @@ fn rounded_corners_stay_empty() {
 }
 
 #[test]
+fn polygon_fills_every_pixel_center_inside() {
+    let mut buffer = buffer_128x64();
+    let mut frame = Frame::new(&mut buffer, 128, 64);
+    frame.fill_polygon(&[(10, 10), (30, 10), (30, 30), (10, 30)]);
+    for y in 0..64 {
+        for x in 0..128 {
+            let inside = (10..30).contains(&x) && (10..30).contains(&y);
+            assert_eq!(frame.pixel(x, y), inside, "pixel {x},{y}");
+        }
+    }
+}
+
+#[test]
+fn polygon_triangle_has_a_sloped_edge() {
+    let mut buffer = buffer_128x64();
+    let mut frame = Frame::new(&mut buffer, 128, 64);
+    frame.fill_polygon(&[(0, 0), (63, 0), (0, 31)]);
+    assert!(frame.pixel(0, 0), "right angle corner is inside");
+    assert!(frame.pixel(0, 30), "bottom of the tall edge is inside");
+    assert!(!frame.pixel(62, 30), "far corner is outside");
+    assert!(frame.pixel(10, 5), "area near the hypotenuse is inside");
+    assert!(!frame.pixel(40, 20), "area past the hypotenuse is outside");
+}
+
+#[test]
+fn polygon_respects_the_clip_window() {
+    let mut buffer = buffer_128x64();
+    let mut frame = Frame::new(&mut buffer, 128, 64);
+    frame.set_clip(20, 20, 8, 8);
+    frame.fill_polygon(&[(0, 0), (64, 0), (64, 64), (0, 64)]);
+    assert!(frame.pixel(20, 20));
+    assert!(frame.pixel(27, 27));
+    assert!(!frame.pixel(19, 25), "left of the window stays clear");
+    assert!(!frame.pixel(25, 19), "above the window stays clear");
+    assert!(!frame.pixel(28, 28), "right of the window stays clear");
+}
+
+#[test]
+fn degenerate_polygons_draw_nothing() {
+    let mut buffer = buffer_128x64();
+    let mut frame = Frame::new(&mut buffer, 128, 64);
+    frame.fill_polygon(&[]);
+    frame.fill_polygon(&[(1, 1), (5, 5)]);
+    frame.fill_polygon(&[(0, 0), (9, 0)]);
+    let points: [(i16, i16); 33] = core::array::from_fn(|index| (index as i16, 0));
+    frame.fill_polygon(&points);
+    assert!(frame.buffer().iter().all(|byte| *byte == 0));
+}
+
+#[test]
 fn hline_and_vline_are_clipped_not_wrapped() {
     let mut buffer = buffer_128x64();
     let mut frame = Frame::new(&mut buffer, 128, 64);

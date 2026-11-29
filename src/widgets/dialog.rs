@@ -22,7 +22,7 @@ use crate::ui::{
     MENU_HEADER_HEIGHT, Q12_ONE, Runtime, SPRING_BOUNCY, Status, curve_q12, ease_q12, lerp_q12,
     round_q8,
 };
-use crate::widgets::utils;
+use crate::widgets::{self, utils};
 
 pub(crate) use bits_editor::open as open_bits;
 pub(crate) use bool_editor::open as open_bool;
@@ -497,6 +497,7 @@ pub(crate) fn draw(rt: &mut Runtime<'_>) {
     {
         let frame = &mut rt.frame;
         frame.reset_clip();
+        widgets::draw_drop_shadow(frame, x, y, width as u16, height as u16);
         frame.set_draw_mode(DrawMode::Clear);
         frame.draw_rbox(x, y, width as u16, height as u16, 3);
         frame.set_draw_mode(DrawMode::Set);

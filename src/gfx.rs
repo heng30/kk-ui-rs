@@ -7,6 +7,19 @@
 
 use crate::font;
 
+/// 多边形填充支持的顶点数上限。
+///
+/// shortcut: 超过这个数的顶点会被整条丢弃，用在顶点更多的形状上要改成分段填充。
+pub const MAX_POLYGON_EDGES: usize = 32;
+
+/// 4×4 有序抖动矩阵，值与 16 一起做阈值比较。
+const BAYER: [u8; 16] = [
+    0, 8, 2, 10, //
+    12, 4, 14, 6, //
+    3, 11, 1, 9, //
+    15, 7, 13, 5,
+];
+
 /// 前景像素如何作用于帧缓冲。
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum DrawMode {
@@ -17,14 +30,6 @@ pub enum DrawMode {
     /// 前景像素与原值异或。
     Xor,
 }
-
-/// 4×4 有序抖动矩阵，值与 16 一起做阈值比较。
-const BAYER: [u8; 16] = [
-    0, 8, 2, 10, //
-    12, 4, 14, 6, //
-    3, 11, 1, 9, //
-    15, 7, 13, 5,
-];
 
 /// 单色画布与绘制状态。
 pub struct Frame<'a> {
@@ -476,6 +481,61 @@ impl<'a> Frame<'a> {
         }
     }
 
+    /// 扫描线填充任意多边形：顶点按顺序给出，奇偶规则，边数超过 [`MAX_POLYGON_EDGES`] 的尾部丢弃。
+    ///
+    /// 逐行在像素中心采样，跨行边界落在半开区间 `[小 y, 大 y)` 上，
+    /// 相邻多边形共享边时不会重复填也不会漏填。
+    pub fn fill_polygon(&mut self, points: &[(i16, i16)]) {
+        if points.len() < 3 || points.len() > MAX_POLYGON_EDGES {
+            return;
+        }
+        let count = points.len();
+        let mut top = i32::MAX;
+        let mut bottom = i32::MIN;
+        for &(_, y) in points {
+            top = top.min(y as i32);
+            bottom = bottom.max(y as i32);
+        }
+        let (_, clip_y0, _, clip_y1) = self.clip;
+        let begin = top.max(clip_y0 as i32);
+        let end = bottom.min(clip_y1 as i32);
+        if begin >= end {
+            return;
+        }
+        // 交点用 Q8 保存：像素列 `c` 覆盖中心 `c + 0.5`，只按整数取整会把窄条整条丢掉。
+        let mut crossings = [0i64; MAX_POLYGON_EDGES];
+        for row in begin..end {
+            let sample = row as i64 * 2 + 1;
+            let mut used = 0;
+            for index in 0..count {
+                let (x0, y0) = points[index];
+                let (x1, y1) = points[(index + 1) % count];
+                let (xa, xb, lo, hi) = if y0 < y1 {
+                    (x0, x1, y0, y1)
+                } else {
+                    (x1, x0, y1, y0)
+                };
+                let lo = lo as i64;
+                let hi = hi as i64;
+                if sample < lo * 2 || sample >= hi * 2 {
+                    continue;
+                }
+                let dx = ((xb as i64) - (xa as i64)) << 8;
+                let dy = hi - lo;
+                crossings[used] = ((xa as i64) << 8) + div_round((sample - lo * 2) * dx, dy * 2);
+                used += 1;
+            }
+            crossings[..used].sort_unstable();
+            let mut index = 0;
+            while index + 1 < used {
+                let left = div_ceil(crossings[index] - 128, 256);
+                let right = div_ceil(crossings[index + 1] - 128, 256);
+                self.fill_row(left as i32, right as i32, row as i16);
+                index += 2;
+            }
+        }
+    }
+
     /// 绘制 XBM（行优先、字节内 LSB 在左）。
     pub fn draw_xbm(&mut self, x: i16, y: i16, width: u16, height: u16, bitmap: &[u8]) {
         let extent = self.width.max(self.height) as u16;
@@ -574,6 +634,20 @@ fn ellipse_x(radius_x: u16, radius_y: u16, dy: i32) -> i16 {
         px -= 1;
     }
     px as i16
+}
+
+/// 有符号向上取整除法，`divisor` 必须为正。
+fn div_ceil(numerator: i64, divisor: i64) -> i64 {
+    (numerator + divisor - 1).div_euclid(divisor)
+}
+
+/// 有符号四舍五入除法，`divisor` 必须为正。
+fn div_round(numerator: i64, divisor: i64) -> i64 {
+    if numerator >= 0 {
+        (numerator + divisor / 2) / divisor
+    } else {
+        -((-numerator + divisor / 2) / divisor)
+    }
 }
 
 /// 相邻两行圆角轮廓之间的新增像素区间。

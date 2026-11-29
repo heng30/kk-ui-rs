@@ -3,8 +3,11 @@
 //! 输入、导航、延迟请求等行为分散在 `input`、`nav`、`deferred` 等文件，各自给
 //! [`Runtime`] 加 `impl` 块。
 
-use super::input::KeyState;
-use super::nav::{self, PageTransition, TransitionKind};
+use super::input::{EncoderAccel, KeyState};
+use super::nav::{self, PageTransition, PendingNav, TransitionKind};
+use super::perf::{FRAME_SAMPLES, STAGE_COUNT, StageStat};
+use super::settings::{SETTING_SLOTS, SettingDesc, SettingState};
+use super::timer::{TIMER_SLOTS, Timer};
 use super::{
     BitsAnimation, ChipAnimation, Deferred, DeferredType, EVENT_QUEUE_LENGTH, ErrorInfo,
     HomeAnimation, ListAnimation, MarqueeState, MenuRoll, PAGE_HASH_MAX, PageState, Status,
@@ -97,6 +100,34 @@ pub struct Runtime<'a> {
     pub(super) page_hashes_valid: bool,
     /// 最近一次计算出的变化页位掩码，`take_dirty_pages` 取走后清零。
     pub(super) dirty_pages: u32,
+    /// 定时器槽位。
+    pub(super) timers: [Timer; TIMER_SLOTS],
+    /// 每档耗时的累计值。
+    pub(super) stages: [StageStat; STAGE_COUNT],
+    /// 帧耗时的环形缓冲。
+    pub(super) frame_samples: [u32; FRAME_SAMPLES],
+    /// 环形缓冲下一次写入的下标。
+    pub(super) frame_head: u8,
+    /// 环形缓冲里已有的样本数。
+    pub(super) frame_samples_len: u8,
+    /// 记过的帧总数。
+    pub(super) frames: u32,
+    /// 最近一帧的耗时（微秒）。
+    pub(super) last_frame_us: u32,
+    /// 帧耗时预算（微秒），为 0 表示不监控。
+    pub(super) frame_budget_us: u32,
+    /// 超预算时入队的事件。
+    pub(super) frame_budget_event: EventId,
+    /// 登记过的设置表。
+    pub(super) settings: &'static [SettingDesc],
+    /// 每条设置的落盘状态。
+    pub(super) setting_states: [SettingState; SETTING_SLOTS],
+    /// 登记过的设置条数。
+    pub(super) setting_count: u8,
+    /// 转场期间记下的导航目标。
+    pub(super) pending: PendingNav,
+    /// 编码器连转加速状态。
+    pub(super) encoder: EncoderAccel,
 }
 
 impl<'a> Runtime<'a> {
@@ -160,6 +191,20 @@ impl<'a> Runtime<'a> {
             page_hashes: [0; PAGE_HASH_MAX],
             page_hashes_valid: false,
             dirty_pages: 0,
+            timers: [Timer::EMPTY; TIMER_SLOTS],
+            stages: [StageStat::default(); STAGE_COUNT],
+            frame_samples: [0; FRAME_SAMPLES],
+            frame_head: 0,
+            frame_samples_len: 0,
+            frames: 0,
+            last_frame_us: 0,
+            frame_budget_us: 0,
+            frame_budget_event: EVENT_NONE,
+            settings: &[],
+            setting_states: [SettingState::Clean; SETTING_SLOTS],
+            setting_count: 0,
+            pending: PendingNav::None,
+            encoder: EncoderAccel::IDLE,
         }
     }
 

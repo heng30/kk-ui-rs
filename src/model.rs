@@ -3,7 +3,7 @@
 //! 与 C 版一致，全部是编译期常量表，UI 运行时只读；应用的可变状态通过
 //! [`Shared`] 与 [`Text`] 这类共享单元暴露给表项。
 
-use crate::ui::CustomPageHandler;
+use crate::ui::{CustomPageHandler, Phrase, locale};
 use core::cell::Cell;
 
 /// 事件编号，`0` 表示无事件。
@@ -58,6 +58,8 @@ pub struct Text {
     bytes: Cell<[u8; TEXT_LEN]>,
     /// 有效字节数，按 UTF-8 计。
     len: Cell<u8>,
+    /// 双语来源；`Some` 时绘制取当前语言，`bytes` 不再使用。
+    phrase: Cell<Option<&'static Phrase>>,
 }
 
 // SAFETY: 与 [`Shared`] 相同，只在单核 UI 主循环里顺序访问。
@@ -76,6 +78,16 @@ impl Text {
         Self {
             bytes: Cell::new([0; TEXT_LEN]),
             len: Cell::new(0),
+            phrase: Cell::new(None),
+        }
+    }
+
+    /// 由双语对构造：绘制时取当前 [`Locale`][crate::Locale] 的那一半。
+    pub const fn phrase(phrase: &'static Phrase) -> Self {
+        Self {
+            bytes: Cell::new([0; TEXT_LEN]),
+            len: Cell::new(0),
+            phrase: Cell::new(Some(phrase)),
         }
     }
 
@@ -92,10 +104,11 @@ impl Text {
         Self {
             bytes: Cell::new(bytes),
             len: Cell::new(len as u8),
+            phrase: Cell::new(None),
         }
     }
 
-    /// 覆盖内容；超出 [`TEXT_LEN`] 的部分按字符边界截断。
+    /// 覆盖内容；超出 [`TEXT_LEN`] 的部分按字符边界截断。写入后不再是双语文本。
     pub fn set(&self, text: &str) {
         let source = text.as_bytes();
         let mut bytes = [0u8; TEXT_LEN];
@@ -103,10 +116,14 @@ impl Text {
         bytes[..len].copy_from_slice(&source[..len]);
         self.bytes.set(bytes);
         self.len.set(len as u8);
+        self.phrase.set(None);
     }
 
-    /// 在栈上复制一份内容后交给闭包，返回值原样透传。
+    /// 在栈上复制一份内容后交给闭包，返回值原样透传；双语文本按当前语言取词。
     pub fn with<R>(&self, f: impl FnOnce(&str) -> R) -> R {
+        if let Some(phrase) = self.phrase.get() {
+            return f(phrase.pick(locale()));
+        }
         let bytes = self.bytes.get();
         let len = self.len.get() as usize;
         f(core::str::from_utf8(&bytes[..len]).unwrap_or(""))

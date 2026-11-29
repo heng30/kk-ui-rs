@@ -27,7 +27,7 @@ pub mod cjk;
 pub mod sim;
 
 pub use font::{FULL_WIDTH, GLYPH_LEN, GLYPH_SIZE, Glyphs, set_font};
-pub use gfx::{DrawMode, Frame};
+pub use gfx::{DrawMode, Frame, MAX_POLYGON_EDGES};
 pub use model::{
     App, BitsBinding, BoolBinding, ChipBinding, ChoiceBinding, ConfirmDesc, CustomPage, EVENT_NONE,
     EventId, HomeIcon, HomeItem, HomePage, InfoPage, InfoRow, Input, InputAction, InputEvent,
@@ -35,14 +35,41 @@ pub use model::{
     LineInputBinding, MAX_BITS, MenuAction, MenuItem, MenuPage, PageRoute, PageType, Shared, Text,
     Texts,
 };
-pub use ui::{CustomPageHandler, ErrorInfo, KkUi, PowerPhase, Runtime, Status, TransitionKind};
+pub use ui::{
+    CustomPageHandler, ErrorInfo, FRAME_SAMPLES, FrameStats, KkUi, Locale, Phrase, PowerPhase,
+    Runtime, SETTING_BUF_LEN, SETTING_SLOTS, STAGE_COUNT, SettingDesc, SettingState, Stage,
+    StageStat, Status, TIMER_SLOTS, TimerMode, TransitionKind, WriteOutcome, atan2_q8, cos_q12,
+    isqrt, locale, set_locale, sin_q12,
+};
 pub use widgets::{
-    Scrollbar, draw_battery, draw_caret, draw_chevron, draw_focus, draw_progress_bar, draw_spinner,
-    draw_switch, draw_wifi, icons, utils::format_int,
+    Scrollbar, TAB_INDICATOR_MS, TabBar, draw_battery, draw_caret, draw_chevron, draw_drop_shadow,
+    draw_focus, draw_progress_bar, draw_spinner, draw_switch, draw_tab_bar, draw_wifi, icons,
+    utils::format_int,
 };
 
 #[cfg(feature = "anim-icons")]
 pub use widgets::{AnimIcon, IconSize, anim_icons, draw_anim_icon, draw_anim_icon_at};
+
+/// 批量声明双语文案，写法是 `名字 = ("英文", "中文")`。
+///
+/// 只能写在模块作用域：生成的是 `pub static`。交给 [`Text::phrase`] 后，
+/// [`KkUi::set_locale`] 切换语言时会跟着变。
+///
+/// ```ignore
+/// kk_ui::phrases! {
+///     /// 设置页标题。
+///     TITLE_SETTINGS = ("Settings", "设置"),
+/// }
+/// ```
+#[macro_export]
+macro_rules! phrases {
+    ($($(#[$attr:meta])* $name:ident = ($en:literal, $zh:literal)),* $(,)?) => {
+        $(
+            $(#[$attr])*
+            pub static $name: $crate::Phrase = $crate::Phrase::new($en, $zh);
+        )*
+    };
+}
 
 /// 按声明顺序为事件生成从 1 开始的编号常量。
 ///

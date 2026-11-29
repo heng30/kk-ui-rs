@@ -1,7 +1,8 @@
 //! 事件处理与每帧更新：文案刷新、组件状态、Toast 补发与运行时间。
 
-use kk_ui::{ItemState, KkUi, Status, TransitionKind};
+use kk_ui::{ItemState, KkUi, Locale, Status, TransitionKind};
 
+use super::nvs;
 use super::tables::*;
 
 pub(super) fn update_progress_text(progress: u16, manual: bool) {
@@ -52,6 +53,19 @@ fn update_switch_text() {
     SWITCH_TEXT.set(if DEMO_SWITCH.get() { "开" } else { "关" });
 }
 
+/// 把共享值刷回文案（右列、信息页与演示页都要看这些文本）。
+fn refresh_parameter_texts() {
+    let mut buffer = [0u8; 20];
+    BRIGHTNESS_TEXT.set(format_u32(BRIGHTNESS.get() as u32, "%", &mut buffer));
+    update_switch_text();
+    INTERVAL_TEXT.set(format_u32(
+        ANIMATION_INTERVAL.get() as u32,
+        "ms",
+        &mut buffer,
+    ));
+    update_progress_text(0, false);
+}
+
 fn reset_parameters() {
     BRIGHTNESS.set(80);
     ANIMATION_INTERVAL.set(20);
@@ -62,15 +76,9 @@ fn reset_parameters() {
     LEVEL.set(1);
     CHANNELS.set(0b0101);
     REFRESH_INDEX.set(1);
-    let mut buffer = [0u8; 20];
-    BRIGHTNESS_TEXT.set(format_u32(BRIGHTNESS.get() as u32, "%", &mut buffer));
-    update_switch_text();
-    INTERVAL_TEXT.set(format_u32(
-        ANIMATION_INTERVAL.get() as u32,
-        "ms",
-        &mut buffer,
-    ));
-    update_progress_text(0, false);
+    CHINESE.set(true);
+    TICKS.set(0);
+    refresh_parameter_texts();
 }
 
 /// 按「显示条目 / 禁用条目」刷新组件演示页最后一行的状态。
@@ -121,6 +129,10 @@ pub fn reset(ui: &mut KkUi<'_>, now: u32) {
         slot.set(0);
     }
     mark_brightness_unsupported(ui);
+    // 从模拟 flash 恢复设置：缺数据或校验失败时库会喂默认值并标成待写。
+    ui.load_settings(&nvs::SETTINGS, nvs::read);
+    ui.set_locale(locale_from_flag());
+    refresh_parameter_texts();
     UPTIME.set("0s");
     APP_STARTED_AT.set(now);
     INFO_UPDATED_AT.set(now);
@@ -133,6 +145,15 @@ pub fn reset(ui: &mut KkUi<'_>, now: u32) {
     // 演示电源阶段：闲置 10 s 变暗、30 s 息屏，监控页每秒报告一次。
     ui.set_power_timeouts(DIM_AFTER_MS, SLEEP_AFTER_MS);
     ui.invalidate();
+}
+
+/// 界面语言开关对应的语言。
+fn locale_from_flag() -> Locale {
+    if CHINESE.get() {
+        Locale::Zh
+    } else {
+        Locale::En
+    }
 }
 
 /// 每秒刷新一次运行时间。
@@ -203,6 +224,10 @@ pub fn process_events(ui: &mut KkUi<'_>) {
         match event {
             EVENT_RESET_CONFIRMED => {
                 reset_parameters();
+                nvs::wipe();
+                ui.load_settings(&nvs::SETTINGS, nvs::read);
+                ui.set_locale(locale_from_flag());
+                refresh_parameter_texts();
                 apply_component_state(ui);
                 ui.invalidate();
                 report_brightness_unsupported(ui);
@@ -218,6 +243,7 @@ pub fn process_events(ui: &mut KkUi<'_>) {
             }
             EVENT_SWITCH_CHANGED => {
                 update_switch_text();
+                ui.mark_settings_dirty();
                 ui.invalidate();
                 toast(ui, "设置已更新", 0);
             }
@@ -247,7 +273,29 @@ pub fn process_events(ui: &mut KkUi<'_>) {
                 toast(ui, "转场已切换", 0);
             }
             EVENT_LEVEL_CHANGED | EVENT_CHANNELS_CHANGED | EVENT_REFRESH_CHANGED => {
+                if event == EVENT_LEVEL_CHANGED {
+                    ui.mark_settings_dirty();
+                }
                 toast(ui, "组件已更新", 0)
+            }
+            EVENT_TIMER_TICK => {
+                TICKS.set(TICKS.get().saturating_add(1));
+                ui.invalidate();
+            }
+            EVENT_SAVE_SETTINGS => {
+                let status = ui.save_settings(nvs::write);
+                let phrase = if status == Status::Ok {
+                    PHRASE_SAVED_TOAST
+                } else {
+                    PHRASE_SAVE_FAILED_TOAST
+                };
+                toast(ui, phrase.pick(ui.locale()), 0);
+                ui.invalidate();
+            }
+            EVENT_LOCALE_CHANGED => {
+                ui.set_locale(locale_from_flag());
+                toast(ui, PHRASE_LOCALE_TOAST.pick(ui.locale()), 0);
+                ui.invalidate();
             }
             _ => {}
         }

@@ -6,7 +6,9 @@
 mod focus;
 mod progress_bar;
 mod scrollbar;
+mod shadow;
 mod switch;
+mod tab_bar;
 
 pub mod dialog;
 pub mod icons;
@@ -22,7 +24,9 @@ pub use focus::draw_focus;
 pub use icons::{draw_battery, draw_caret, draw_chevron, draw_spinner, draw_wifi};
 pub use progress_bar::draw_progress_bar;
 pub use scrollbar::Scrollbar;
+pub use shadow::draw_drop_shadow;
 pub use switch::draw_switch;
+pub use tab_bar::{TAB_INDICATOR_MS, TabBar, draw_tab_bar};
 
 #[cfg(feature = "anim-icons")]
 pub mod anim_icons;

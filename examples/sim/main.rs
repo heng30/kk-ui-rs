@@ -11,6 +11,9 @@
 //! 约 14 拍是设置页的「设备名称」，20 拍是「取值控件」页的通道弹窗，64 拍是设置页的
 //! 「加载弹窗」（它会自己关，错过就看不到了）。拍数会随示例与 autoplay 节奏漂移，
 //! 按 40 拍一步往上试即可。
+//!
+//! 组件演示页末尾的「运行时」页把这次新加的运行时能力摆在一起：页签栏、扫描线多边形、
+//! 整数三角与反正切、定时器计数、帧耗时（平均 / P99）与两条设置的落盘状态。
 //! ```
 //!
 //! 界面逻辑全在 `app.rs`（KK_UI 标准 Demo 的副本，图标在 `assets/`）；这里只把字库
@@ -19,9 +22,10 @@
 mod app;
 
 use kk_ui::sim;
-use kk_ui::{Frame, Glyphs, Input, KkUi, set_font};
+use kk_ui::{Frame, Glyphs, Input, KkUi, Stage, set_font};
 use std::error::Error;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 /// `kkui-tool font` 生成的字模，每 32 字节一个字。
 static BITMAPS: &[u8] = include_bytes!("assets/font/font.bin");
@@ -83,6 +87,8 @@ fn main() -> Result<(), Box<dyn Error>> {
                 scale: SCALE,
             },
             move |ctx| {
+                // 库不拥有时钟：一帧的耗时由应用测好再喂进统计，「计时」页才有数字看。
+                let started = Instant::now();
                 ui.update(
                     ctx.now,
                     Input {
@@ -92,6 +98,11 @@ fn main() -> Result<(), Box<dyn Error>> {
                 );
                 app::update(&mut ui, ctx.now);
                 app::process_events(&mut ui);
+                if ui.take_frame_ready() {
+                    let micros = started.elapsed().as_micros().min(u32::MAX as u128) as u32;
+                    ui.record_stage(Stage::Update, micros);
+                    ui.record_frame(micros);
+                }
                 ctx.show(ui.frame());
             },
         ),
@@ -117,6 +128,7 @@ fn headless(ui: &mut KkUi<'_>, steps: u32, path: &Path) -> Result<(), Box<dyn Er
         let mut encoder = encoder;
         for _ in 0..AUTOPLAY_INTERVAL_MS / TICK_MS {
             let held = if keys != 0 && now < until { keys } else { 0 };
+            let started = Instant::now();
             ui.update(
                 now,
                 Input {
@@ -128,6 +140,11 @@ fn headless(ui: &mut KkUi<'_>, steps: u32, path: &Path) -> Result<(), Box<dyn Er
             encoder = 0;
             app::update(ui, now);
             app::process_events(ui);
+            if ui.take_frame_ready() {
+                let micros = started.elapsed().as_micros().min(u32::MAX as u128) as u32;
+                ui.record_stage(Stage::Update, micros);
+                ui.record_frame(micros);
+            }
             now += TICK_MS;
         }
     }

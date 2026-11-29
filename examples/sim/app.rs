@@ -8,6 +8,8 @@ mod gadgets;
 mod handlers;
 mod icons;
 mod math;
+mod nvs;
+mod runtime;
 mod tables;
 mod wave;
 

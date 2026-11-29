@@ -9,14 +9,19 @@ mod anim;
 mod custom;
 mod deferred;
 mod events;
+mod fixed;
+mod i18n;
 mod input;
 mod nav;
+mod perf;
 mod power;
 mod runtime;
 mod scene;
+mod settings;
 mod spring;
 mod state;
 mod status;
+mod timer;
 mod timing;
 mod validate;
 
@@ -28,10 +33,15 @@ use crate::model::{
 use crate::widgets::{dialog, pages};
 
 pub use custom::CustomPageHandler;
+pub use fixed::{atan2_q8, cos_q12, isqrt, sin_q12};
+pub use i18n::{Locale, Phrase, locale, set_locale};
 pub use nav::TransitionKind;
+pub use perf::{FRAME_SAMPLES, FrameStats, STAGE_COUNT, Stage, StageStat};
 pub use power::PowerPhase;
 pub use runtime::Runtime;
+pub use settings::{SETTING_BUF_LEN, SETTING_SLOTS, SettingDesc, SettingState, WriteOutcome};
 pub use status::{ErrorInfo, Status};
+pub use timer::{TIMER_SLOTS, TimerMode};
 
 pub(crate) use anim::{Curve, curve_q12, ease_q12, lerp_q12, round_q8};
 pub(crate) use deferred::{Deferred, DeferredType};
@@ -75,6 +85,7 @@ impl<'a> KkUi<'a> {
         self.rt.dt_ms = now.wrapping_sub(self.rt.last_update).min(100) as i32;
         self.rt.last_update = now;
         self.rt.animate_navigation(now);
+        self.rt.advance_timers(now);
         pages::home_animate(&mut self.rt, now);
         pages::menu_animate(&mut self.rt, now);
         pages::info_animate(&mut self.rt, now);
@@ -248,5 +259,107 @@ impl<'a> KkUi<'a> {
     /// 设置之后的页面切换使用的转场效果。
     pub fn set_transition_kind(&mut self, kind: TransitionKind) {
         self.rt.transition_kind = kind;
+    }
+
+    /// 当前界面语言。
+    pub fn locale(&self) -> Locale {
+        locale()
+    }
+
+    /// 切换界面语言并整屏重画；用 [`Text::phrase`][crate::Text::phrase] 声明的文案会跟着变。
+    pub fn set_locale(&mut self, value: Locale) {
+        set_locale(value);
+        self.rt.invalidate();
+    }
+
+    /// 在槽位上启动定时器，到点入队 `event`。
+    pub fn set_timer(
+        &mut self,
+        slot: usize,
+        mode: TimerMode,
+        period_ms: u32,
+        event: EventId,
+        now: u32,
+    ) -> Status {
+        self.rt.set_timer(slot, mode, period_ms, event, now)
+    }
+
+    /// 停掉一个定时器。
+    pub fn cancel_timer(&mut self, slot: usize) -> Status {
+        self.rt.cancel_timer(slot)
+    }
+
+    /// 槽位上的定时器是否还在走。
+    pub fn timer_armed(&self, slot: usize) -> bool {
+        self.rt.timer_armed(slot)
+    }
+
+    /// 暂停全部定时器，把当前时刻记成暂停点。
+    pub fn pause_timers(&mut self, now: u32) {
+        self.rt.pause_timers(now);
+    }
+
+    /// 恢复全部定时器，扣掉暂停期间过去的时间。
+    pub fn resume_timers(&mut self, now: u32) {
+        self.rt.resume_timers(now);
+    }
+
+    /// 记一档耗时（微秒）；应用用自己的计时器测量。
+    pub fn record_stage(&mut self, stage: Stage, micros: u32) {
+        self.rt.record_stage(stage, micros);
+    }
+
+    /// 记一帧总耗时（微秒），超过预算时入队预算事件。
+    pub fn record_frame(&mut self, micros: u32) {
+        self.rt.record_frame(micros);
+    }
+
+    /// 设置帧耗时预算与超预算事件；`micros` 为 0 表示不监控。
+    pub fn set_frame_budget(&mut self, micros: u32, event: EventId) {
+        self.rt.set_frame_budget(micros, event);
+    }
+
+    /// 取帧耗时统计快照。
+    pub fn frame_stats(&self) -> FrameStats {
+        self.rt.frame_stats()
+    }
+
+    /// 清空全部耗时统计。
+    pub fn reset_frame_stats(&mut self) {
+        self.rt.reset_frame_stats();
+    }
+
+    /// 登记设置表并从存储里读取；缺数据或校验失败时用默认值并标成待写。
+    pub fn load_settings(
+        &mut self,
+        descs: &'static [SettingDesc],
+        read: impl FnMut(u8, &mut [u8]) -> Option<usize>,
+    ) -> Status {
+        self.rt.load_settings(descs, read)
+    }
+
+    /// 登记过的设置条数。
+    pub fn setting_count(&self) -> usize {
+        self.rt.setting_count()
+    }
+
+    /// 一条设置的落盘状态；键没登记时为 `None`。
+    pub fn setting_state(&self, key: u8) -> Option<SettingState> {
+        self.rt.setting_state(key)
+    }
+
+    /// 把全部设置标成待写。
+    pub fn mark_settings_dirty(&mut self) {
+        self.rt.mark_settings_dirty();
+    }
+
+    /// 保护一条设置，自动保存不再碰它。
+    pub fn protect_setting(&mut self, key: u8) -> Status {
+        self.rt.protect_setting(key)
+    }
+
+    /// 把待写的设置写出去；有失败时返回 [`Status::Unsupported`]。
+    pub fn save_settings(&mut self, write: impl FnMut(u8, &[u8]) -> WriteOutcome) -> Status {
+        self.rt.save_settings(write)
     }
 }

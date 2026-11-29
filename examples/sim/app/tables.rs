@@ -14,6 +14,7 @@ use super::anims::Anims;
 use super::gadgets::Gadgets;
 use super::icons::Icons;
 use super::math::MathPage;
+use super::runtime::RuntimePage;
 use super::wave::Wave;
 
 kk_ui::event_ids! {
@@ -51,6 +52,12 @@ kk_ui::event_ids! {
     EVENT_DEVICE_NAME_CHANGED,
     /// 事件：转场效果改变。
     EVENT_TRANSITION_CHANGED,
+    /// 事件：演示页的定时器到点。
+    EVENT_TIMER_TICK,
+    /// 事件：把设置写进模拟 flash。
+    EVENT_SAVE_SETTINGS,
+    /// 事件：界面语言改变。
+    EVENT_LOCALE_CHANGED,
 }
 
 // 图标是 32×32 XBM，每个 128 字节。
@@ -72,7 +79,48 @@ kk_ui::shared! {
     DISABLE_ITEM: bool = false,
     /// 页面转场是否用淡入淡出。
     FADE_TRANSITION: bool = false,
+    /// 界面语言是否切到中文。
+    CHINESE: bool = true,
+    /// 演示页定时器已触发的次数。
+    TICKS: u32 = 0,
 }
+kk_ui::phrases! {
+    /// 演示页标题。
+    PHRASE_RUNTIME_TITLE = ("Runtime", "运行时"),
+    /// 页签：图形。
+    PHRASE_TAB_GRAPH = ("Graph", "图形"),
+    /// 页签：数学。
+    PHRASE_TAB_MATH = ("Math", "数学"),
+    /// 页签：计时。
+    PHRASE_TAB_TIMER = ("Timer", "计时"),
+    /// 演示页底部提示。
+    PHRASE_FOOTER = ("Up/Down tabs, OK back", "上/下切页，确定返回"),
+    /// 定时器计数。
+    PHRASE_TICKS = ("Ticks", "计数"),
+    /// 帧耗时平均。
+    PHRASE_AVERAGE = ("Avg", "平均"),
+    /// 角度。
+    PHRASE_ANGLE = ("Angle", "角度"),
+    /// 开关。
+    PHRASE_SWITCH = ("Switch", "开关"),
+    /// 档位。
+    PHRASE_LEVEL = ("Level", "档位"),
+    /// 设置已落盘。
+    PHRASE_CLEAN = ("saved", "已存"),
+    /// 设置待写。
+    PHRASE_PENDING = ("pending", "待写"),
+    /// 写入失败。
+    PHRASE_FAILED = ("failed", "失败"),
+    /// 被保护、不再自动写。
+    PHRASE_PROTECTED = ("locked", "保护"),
+    /// 保存成功提示。
+    PHRASE_SAVED_TOAST = ("Settings saved", "设置已保存"),
+    /// 保存失败提示。
+    PHRASE_SAVE_FAILED_TOAST = ("Save failed", "保存失败"),
+    /// 语言切换提示。
+    PHRASE_LOCALE_TOAST = ("Language switched", "语言已切换"),
+}
+
 kk_ui::texts! {
     UPTIME = "0s",
     BRIGHTNESS_TEXT = "80%",
@@ -156,6 +204,8 @@ pub(super) static ROUTE_ICONS: PageRoute = PageRoute::Custom(&ICONS);
 pub(super) static ROUTE_GADGETS: PageRoute = PageRoute::Custom(&GADGETS);
 /// 页面：动图演示。
 pub(super) static ROUTE_ANIMS: PageRoute = PageRoute::Custom(&ANIMS);
+/// 页面：运行时演示。
+pub(super) static ROUTE_RUNTIME: PageRoute = PageRoute::Custom(&RUNTIME_PAGE);
 
 /// 整数编辑器绑定：屏幕亮度。
 pub(super) static INT_BRIGHTNESS: IntBinding = IntBinding {
@@ -195,6 +245,12 @@ pub(super) static BOOL_DISABLE_ITEM: BoolBinding = BoolBinding {
     title: "禁用条目",
     value: &DISABLE_ITEM,
     changed_event: EVENT_DEMO_LOCK_CHANGED,
+};
+/// 开关编辑器绑定：界面语言。
+pub(super) static BOOL_CHINESE: BoolBinding = BoolBinding {
+    title: "界面语言",
+    value: &CHINESE,
+    changed_event: EVENT_LOCALE_CHANGED,
 };
 /// 开关编辑器绑定：页面转场用淡入淡出。
 pub(super) static BOOL_FADE: BoolBinding = BoolBinding {
@@ -276,7 +332,7 @@ pub(super) static HOME_ITEMS: [HomeItem; 6] = [
     },
 ];
 
-pub(super) static SETTINGS_ITEMS: [MenuItem; 9] = [
+pub(super) static SETTINGS_ITEMS: [MenuItem; 11] = [
     MenuItem {
         label: "屏幕亮度",
         action: MenuAction::Int(&INT_BRIGHTNESS),
@@ -313,9 +369,17 @@ pub(super) static SETTINGS_ITEMS: [MenuItem; 9] = [
         label: "加载弹窗",
         action: MenuAction::Event(EVENT_SHOW_LOADING),
     },
+    MenuItem {
+        label: "界面语言",
+        action: MenuAction::Bool(&BOOL_CHINESE),
+    },
+    MenuItem {
+        label: "保存设置",
+        action: MenuAction::Event(EVENT_SAVE_SETTINGS),
+    },
 ];
 
-pub(super) static COMPONENT_ITEMS: [MenuItem; 7] = [
+pub(super) static COMPONENT_ITEMS: [MenuItem; 8] = [
     MenuItem {
         label: "动画间隔",
         action: MenuAction::Int(&INT_INTERVAL),
@@ -343,6 +407,10 @@ pub(super) static COMPONENT_ITEMS: [MenuItem; 7] = [
     MenuItem {
         label: "控件",
         action: MenuAction::Page(&ROUTE_GADGETS),
+    },
+    MenuItem {
+        label: "运行时",
+        action: MenuAction::Page(&ROUTE_RUNTIME),
     },
 ];
 
@@ -445,11 +513,12 @@ pub(super) static ABOUT_ROWS: [InfoRow; 10] = [
 ];
 
 pub(super) static INT_BINDINGS: [&IntBinding; 2] = [&INT_BRIGHTNESS, &INT_INTERVAL];
-pub(super) static BOOL_BINDINGS: [&BoolBinding; 4] = [
+pub(super) static BOOL_BINDINGS: [&BoolBinding; 5] = [
     &BOOL_SWITCH,
     &BOOL_SHOW_ITEM,
     &BOOL_DISABLE_ITEM,
     &BOOL_FADE,
+    &BOOL_CHINESE,
 ];
 pub(super) static CONFIRM_DESCS: [&ConfirmDesc; 1] = [&CONFIRM_RESET];
 pub(super) static LINE_INPUTS: [&LineInputBinding; 1] = [&LINE_INPUT_DEVICE];
@@ -459,8 +528,9 @@ pub(super) static MATH: MathPage = MathPage::new();
 pub(super) static ICONS: Icons = Icons::new();
 pub(super) static GADGETS: Gadgets = Gadgets::new();
 pub(super) static ANIMS: Anims = Anims::new();
+pub(super) static RUNTIME_PAGE: RuntimePage = RuntimePage::new();
 
-pub(super) static ROUTES: [&PageRoute; 11] = [
+pub(super) static ROUTES: [&PageRoute; 12] = [
     &ROUTE_HOME,
     &ROUTE_SETTINGS,
     &ROUTE_MONITOR,
@@ -472,6 +542,7 @@ pub(super) static ROUTES: [&PageRoute; 11] = [
     &ROUTE_ICONS,
     &ROUTE_GADGETS,
     &ROUTE_ANIMS,
+    &ROUTE_RUNTIME,
 ];
 
 /// 整个应用描述表。

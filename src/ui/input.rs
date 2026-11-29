@@ -11,6 +11,10 @@ use crate::widgets::pages;
 const KEY_COUNT: usize = 3;
 /// 确定键在按键位里的下标。
 const OK_INDEX: usize = 2;
+/// 编码器连续转动的判定窗口：两次脉冲间隔不超过它就算连转。
+const ENCODER_BURST_MS: u32 = 60;
+/// 编码器加速的最大倍数。
+const ENCODER_MAX_GAIN: u8 = 4;
 
 /// 单个按键的消抖与重复状态。
 #[derive(Clone, Copy, Default)]
@@ -29,6 +33,39 @@ pub(super) struct KeyState {
     pub(super) armed: bool,
     /// 确定键按下后等松开再判定；其它键不使用。
     pub(super) ok_pending: bool,
+}
+
+/// 编码器加速：连转时把一次脉冲当多步，停顿一下退回单步。
+#[derive(Clone, Copy)]
+pub(super) struct EncoderAccel {
+    /// 上一次脉冲的时刻。
+    last_at: u32,
+    /// 当前加速倍数。
+    gain: u8,
+    /// 是否已经收到过脉冲；首帧的 `last_at` 是 0，不能当成「刚刚转过」。
+    seen: bool,
+}
+
+impl EncoderAccel {
+    /// 静止状态：单步、还没有脉冲。
+    pub(super) const IDLE: Self = Self {
+        last_at: 0,
+        gain: 1,
+        seen: false,
+    };
+
+    /// 结算一次脉冲的加速倍数：连转时翻倍，最高 [`ENCODER_MAX_GAIN`] 倍。
+    pub(super) fn gain(&mut self, now: u32) -> u8 {
+        let burst = self.seen && now.wrapping_sub(self.last_at) <= ENCODER_BURST_MS;
+        self.gain = if burst {
+            self.gain.saturating_mul(2).min(ENCODER_MAX_GAIN)
+        } else {
+            1
+        };
+        self.last_at = now;
+        self.seen = true;
+        self.gain
+    }
 }
 
 /// 长按重复的间隔：按已按住时间分三档。
@@ -152,7 +189,11 @@ impl KkUi<'_> {
                 InputAction::Down
             };
             event.source = InputSource::Encoder;
-            event.steps = delta.unsigned_abs().min(u16::MAX as u32) as u16;
+            let gain = self.rt.encoder.gain(now) as u32;
+            event.steps = delta
+                .unsigned_abs()
+                .saturating_mul(gain)
+                .min(u16::MAX as u32) as u16;
             self.dispatch_input(event, now);
             return;
         }

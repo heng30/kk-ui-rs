@@ -17,6 +17,18 @@ pub enum TransitionKind {
     Fade,
 }
 
+/// 转场期间改的导航目标，等这一次转场播完再执行。
+#[derive(Clone, Copy, Default)]
+pub(super) enum PendingNav {
+    /// 没有待办。
+    #[default]
+    None,
+    /// 转场结束后进入这一页。
+    Page(&'static PageRoute),
+    /// 转场结束后返回上一页。
+    Back,
+}
+
 /// 页面切换动画。
 #[derive(Clone, Copy, Default)]
 pub(super) struct PageTransition {
@@ -57,9 +69,24 @@ impl<'a> Runtime<'a> {
     }
 
     /// 进入页面。
+    ///
+    /// 转场中调用不会失败：目标是正在退出的那一页时把这次转场原地反向（进度接上，
+    /// 不重启动画），其它目标记下来等这次转场结束再走。
     pub fn navigate_to(&mut self, page: &'static PageRoute, now: u32) -> Status {
-        if self.transition.active || dialog::dialog_active(self) {
+        if dialog::dialog_active(self) {
             return Status::Busy;
+        }
+        if self.transition.active {
+            if self
+                .transition
+                .outgoing
+                .page
+                .is_some_and(|out| core::ptr::eq(out, page))
+            {
+                return self.reverse_transition(now);
+            }
+            self.pending = PendingNav::Page(page);
+            return Status::Ok;
         }
         if self
             .current
@@ -88,10 +115,27 @@ impl<'a> Runtime<'a> {
         Status::Ok
     }
 
-    /// 返回上一页。
+    /// 返回上一页。转场中的语义与 [`Runtime::navigate_to`] 相同。
     pub fn navigate_back(&mut self, now: u32) -> Status {
-        if self.transition.active || dialog::dialog_active(self) {
+        if dialog::dialog_active(self) {
             return Status::Busy;
+        }
+        if self.transition.active {
+            let target = if self.stack_count == 0 {
+                None
+            } else {
+                self.stack[self.stack_count as usize - 1].page
+            };
+            if target.is_some_and(|target| {
+                self.transition
+                    .outgoing
+                    .page
+                    .is_some_and(|out| core::ptr::eq(out, target))
+            }) {
+                return self.reverse_transition(now);
+            }
+            self.pending = PendingNav::Back;
+            return Status::Ok;
         }
         if self.stack_count == 0 {
             return Status::NotAllowed;
@@ -113,6 +157,58 @@ impl<'a> Runtime<'a> {
         Status::Ok
     }
 
+    /// 把当前这次转场反向：进出两页对调，进度按已播时长镜像，不重新开始。
+    fn reverse_transition(&mut self, now: u32) -> Status {
+        let elapsed = now.wrapping_sub(self.transition.started).min(PAGE_MS);
+        let previous = self.current;
+        let target = self.transition.outgoing;
+        if self.transition.reverse {
+            // 原本在返回：把当前页重新压回栈里。
+            if self.stack_count as usize >= NAV_DEPTH {
+                self.record_error(Status::NavigationFull, target.page, 0);
+                self.reject_flash = 2;
+                self.dirty = true;
+                return Status::NavigationFull;
+            }
+            self.stack[self.stack_count as usize] = previous;
+            self.stack_count += 1;
+        } else {
+            if self.stack_count == 0 {
+                return Status::NotAllowed;
+            }
+            self.stack_count -= 1;
+        }
+        self.current = target;
+        self.transition.outgoing = previous;
+        self.transition.reverse = !self.transition.reverse;
+        self.transition.started = now.wrapping_sub(elapsed);
+        self.home_anim.active = false;
+        self.list_anim.active = false;
+        self.leave_custom = None;
+        self.enter_custom = None;
+        if previous.page.map(PageRoute::kind) == Some(PageType::Custom) {
+            self.leave_custom = previous.page;
+        }
+        if target.page.map(PageRoute::kind) == Some(PageType::Custom) {
+            self.enter_custom = target.page;
+        }
+        self.dirty = true;
+        Status::Ok
+    }
+
+    /// 转场结束后执行期间记下的导航目标。
+    fn apply_pending_nav(&mut self, now: u32) {
+        match core::mem::take(&mut self.pending) {
+            PendingNav::None => {}
+            PendingNav::Page(page) => {
+                self.navigate_to(page, now);
+            }
+            PendingNav::Back => {
+                self.navigate_back(now);
+            }
+        }
+    }
+
     /// 页面切换动画推进。
     pub(crate) fn animate_navigation(&mut self, now: u32) {
         if !self.transition.active {
@@ -121,6 +217,7 @@ impl<'a> Runtime<'a> {
         self.dirty = true;
         if now.wrapping_sub(self.transition.started) >= PAGE_MS {
             self.transition.active = false;
+            self.apply_pending_nav(now);
         }
     }
 }
