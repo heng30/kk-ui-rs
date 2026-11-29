@@ -2,7 +2,7 @@
 //!
 //! 页面之间用 `&ROUTE_XXX` 句柄互相引用，`App.routes` 只是供初始化校验的无序清单。
 
-use kk_ui::anim_icons::ACTIVITY_32;
+use kk_ui::anim_icons::{ACTIVITY_32, PLAY_BUTTON_CIRCLED_SCALE_32};
 use kk_ui::{
     App, BitsBinding, BoolBinding, ChipBinding, ChoiceBinding, ConfirmDesc, HomeIcon, HomeItem,
     HomePage, InfoPage, InfoRow, IntBinding, LineInput, LineInputBinding, MenuAction, MenuItem,
@@ -84,6 +84,7 @@ kk_ui::shared! {
     /// 演示页定时器已触发的次数。
     TICKS: u32 = 0,
 }
+
 kk_ui::phrases! {
     /// 演示页标题。
     PHRASE_RUNTIME_TITLE = ("Runtime", "运行时"),
@@ -180,26 +181,46 @@ kk_ui::phrases! {
 }
 
 kk_ui::texts! {
+    /// 运行时长；数字与单位两种语言同形。
     UPTIME = "0s",
+    /// 屏幕亮度百分比。
     BRIGHTNESS_TEXT = "80%",
-    SWITCH_TEXT = "开",
+    /// 开关当前档位（运行时会换成 On/Off 的双语文案）。
+    SWITCH_TEXT = ("On", "开"),
+    /// 动画间隔。
     INTERVAL_TEXT = "20ms",
-    BRIGHTNESS_STATE = "等待",
+    /// 亮度控制状态。
+    BRIGHTNESS_STATE = ("Waiting", "等待"),
+    /// 屏幕尺寸与缩放。
     SCREEN_INFO = "128x64@2x",
+    /// 库名。
     DRIVER_INFO = "kk-ui-rs",
+    /// 演示用的假版本号。
     VERSION_INFO = "0.1.0",
+    /// 设备名称。
     DEVICE_INFO = "KK_UI",
+    /// 刷新方式。
     REFRESH_INFO = "Blocking",
-    YES_INFO = "否",
-    DPAD_INFO = "选择/调整",
-    OK_INFO = "进入/确认",
-    EXIT_INFO = "确定退出",
-    FPS_INFO = "波形绘制",
+    /// 设置断电是否保留。
+    YES_INFO = ("No", "否"),
+    /// 方向键作用。
+    DPAD_INFO = ("Select / adjust", "选择/调整"),
+    /// 确定键作用。
+    OK_INFO = ("Enter / confirm", "进入/确认"),
+    /// 长按确定键。
+    EXIT_INFO = ("OK exits", "确定退出"),
+    /// 帧率口径。
+    FPS_INFO = ("Wave drawing", "波形绘制"),
+    /// 波形页实测帧率。
     FPS_TEXT = "--",
-    PROGRESS_TEXT = "自动 0%",
+    /// 自动推进的进度。
+    PROGRESS_TEXT = ("Auto 0%", "自动 0%"),
+    /// 空闲时长。
     IDLE_TEXT = "0s",
-    PHASE_TEXT = "正常",
-    DIRTY_TEXT = "全部",
+    /// 电源阶段。
+    PHASE_TEXT = ("Awake", "正常"),
+    /// 上一次变化的页数。
+    DIRTY_TEXT = ("All", "全部"),
 }
 
 kk_ui::shared! {
@@ -217,9 +238,9 @@ kk_ui::shared! {
 
 kk_ui::menu_states! {
     /// 设置页条目状态（压缩成 2 bit 一项）。
-    SETTINGS_STATES = [0, 0, 0],
-    /// 组件演示页条目状态。
-    COMPONENT_STATES = [0, 0],
+    SETTINGS_STATES = [0, 0],
+    /// 演示页条目状态。
+    COMPONENT_STATES = [0, 0, 0],
 }
 
 /// 页面：首页。
@@ -373,7 +394,7 @@ pub(super) static CONFIRM_RESET: ConfirmDesc = ConfirmDesc {
     cancelled_event: EVENT_RESET_CANCELLED,
 };
 
-pub(super) static HOME_ITEMS: [HomeItem; 6] = [
+pub(super) static HOME_ITEMS: [HomeItem; 7] = [
     HomeItem {
         label: Phrase::new("Settings", "设置"),
         icon: HomeIcon::Static(ICON_SETTINGS),
@@ -404,9 +425,14 @@ pub(super) static HOME_ITEMS: [HomeItem; 6] = [
         icon: HomeIcon::Anim(&ACTIVITY_32),
         target: &ROUTE_ANIMS,
     },
+    HomeItem {
+        label: Phrase::new("Demo", "演示"),
+        icon: HomeIcon::Anim(&PLAY_BUTTON_CIRCLED_SCALE_32),
+        target: &ROUTE_COMPONENTS,
+    },
 ];
 
-pub(super) static SETTINGS_ITEMS: [MenuItem; 11] = [
+pub(super) static SETTINGS_ITEMS: [MenuItem; 6] = [
     MenuItem {
         label: Phrase::new("Brightness", "屏幕亮度"),
         action: MenuAction::Int(&INT_BRIGHTNESS),
@@ -420,28 +446,8 @@ pub(super) static SETTINGS_ITEMS: [MenuItem; 11] = [
         action: MenuAction::LineInput(&LINE_INPUT_DEVICE),
     },
     MenuItem {
-        label: Phrase::new("Controls", "取值控件"),
-        action: MenuAction::Page(&ROUTE_CONTROLS),
-    },
-    MenuItem {
-        label: Phrase::new("Components", "组件演示"),
-        action: MenuAction::Page(&ROUTE_COMPONENTS),
-    },
-    MenuItem {
-        label: Phrase::new("Confirm", "确认框"),
-        action: MenuAction::Confirm(&CONFIRM_RESET),
-    },
-    MenuItem {
-        label: Phrase::new("Message box", "消息框"),
-        action: MenuAction::Event(EVENT_SHOW_MESSAGE),
-    },
-    MenuItem {
-        label: Phrase::new("Toast", "Toast"),
-        action: MenuAction::Event(EVENT_SHOW_TOAST),
-    },
-    MenuItem {
-        label: Phrase::new("Loading", "加载弹窗"),
-        action: MenuAction::Event(EVENT_SHOW_LOADING),
+        label: Phrase::new("Fade", "淡入淡出"),
+        action: MenuAction::Bool(&BOOL_FADE),
     },
     MenuItem {
         label: Phrase::new("Language", "界面语言"),
@@ -453,7 +459,23 @@ pub(super) static SETTINGS_ITEMS: [MenuItem; 11] = [
     },
 ];
 
-pub(super) static COMPONENT_ITEMS: [MenuItem; 8] = [
+pub(super) static COMPONENT_ITEMS: [MenuItem; 12] = [
+    MenuItem {
+        label: Phrase::new("Icons", "图标"),
+        action: MenuAction::Page(&ROUTE_ICONS),
+    },
+    MenuItem {
+        label: Phrase::new("Gadgets", "控件"),
+        action: MenuAction::Page(&ROUTE_GADGETS),
+    },
+    MenuItem {
+        label: Phrase::new("Runtime", "运行时"),
+        action: MenuAction::Page(&ROUTE_RUNTIME),
+    },
+    MenuItem {
+        label: Phrase::new("Controls", "取值控件"),
+        action: MenuAction::Page(&ROUTE_CONTROLS),
+    },
     MenuItem {
         label: Phrase::new("Interval", "动画间隔"),
         action: MenuAction::Int(&INT_INTERVAL),
@@ -467,24 +489,24 @@ pub(super) static COMPONENT_ITEMS: [MenuItem; 8] = [
         action: MenuAction::Bool(&BOOL_DISABLE_ITEM),
     },
     MenuItem {
+        label: Phrase::new("Confirm", "确认框"),
+        action: MenuAction::Confirm(&CONFIRM_RESET),
+    },
+    MenuItem {
+        label: Phrase::new("Message box", "消息框"),
+        action: MenuAction::Event(EVENT_SHOW_MESSAGE),
+    },
+    MenuItem {
+        label: Phrase::new("Loading", "加载弹窗"),
+        action: MenuAction::Event(EVENT_SHOW_LOADING),
+    },
+    MenuItem {
         label: Phrase::new("Actions", "操作示例"),
         action: MenuAction::Event(EVENT_ADVANCED_ACTION),
     },
     MenuItem {
-        label: Phrase::new("Fade", "淡入淡出"),
-        action: MenuAction::Bool(&BOOL_FADE),
-    },
-    MenuItem {
-        label: Phrase::new("Icons", "图标"),
-        action: MenuAction::Page(&ROUTE_ICONS),
-    },
-    MenuItem {
-        label: Phrase::new("Gadgets", "控件"),
-        action: MenuAction::Page(&ROUTE_GADGETS),
-    },
-    MenuItem {
-        label: Phrase::new("Runtime", "运行时"),
-        action: MenuAction::Page(&ROUTE_RUNTIME),
+        label: Phrase::new("Toast", "Toast"),
+        action: MenuAction::Event(EVENT_SHOW_TOAST),
     },
 ];
 

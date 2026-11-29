@@ -98,7 +98,8 @@ fn apply_component_state(ui: &mut KkUi<'_>) {
     } else {
         ItemState::Normal
     };
-    ui.set_menu_item_state(&ROUTE_COMPONENTS, 3, state);
+    // 「操作示例」是演示页里被隐藏 / 禁用演示的那一行。
+    ui.set_menu_item_state(&ROUTE_COMPONENTS, 10, state);
 }
 
 /// 弹 Toast；覆盖层占用时留到下一帧补发。
@@ -237,6 +238,7 @@ pub fn process_events(ui: &mut KkUi<'_>) {
                 ui.set_locale(locale_from_flag());
                 refresh_parameter_texts();
                 apply_component_state(ui);
+                apply_transition(ui);
                 ui.invalidate();
                 report_brightness_unsupported(ui);
             }

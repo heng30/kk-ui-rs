@@ -48,7 +48,8 @@ pub(crate) use deferred::{Deferred, DeferredType};
 pub(crate) use events::EVENT_QUEUE_LENGTH;
 pub(crate) use spring::{Spring, SpringPreset};
 pub(crate) use state::{
-    BitsAnimation, ChipAnimation, HomeAnimation, ListAnimation, MarqueeState, MenuRoll, PageState,
+    BitsAnimation, ChipAnimation, HomeAnimation, LABEL_MARQUEE_SLOTS, ListAnimation, MarqueeState,
+    MenuRoll, PageState,
 };
 pub(crate) use timing::*;
 

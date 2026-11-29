@@ -22,7 +22,7 @@ use crate::ui::{
     MENU_HEADER_HEIGHT, Phrase, Q12_ONE, Runtime, SPRING_BOUNCY, Status, curve_q12, ease_q12,
     lerp_q12, round_q8,
 };
-use crate::widgets::{self, utils};
+use crate::widgets::{self, marquee, utils};
 
 pub(crate) use bits_editor::open as open_bits;
 pub(crate) use bool_editor::open as open_bool;
@@ -283,13 +283,17 @@ fn apply_value(rt: &mut Runtime, next: i32, increase: bool, now: u32) {
 
 /// 弹窗标题与标题下的分隔线。
 pub(crate) fn draw_title(rt: &mut Runtime<'_>, layout: &Layout, title: Phrase) {
-    utils::draw_centered(
+    if marquee::title(
         &mut rt.frame,
+        &mut rt.dialog_marquee,
+        rt.last_update,
         10 + layout.dx,
-        3 + layout.dy,
         108,
+        3 + layout.dy,
         title.get(),
-    );
+    ) {
+        rt.dirty = true;
+    }
     rt.frame.draw_hline(12 + layout.dx, 19 + layout.dy, 104);
 }
 

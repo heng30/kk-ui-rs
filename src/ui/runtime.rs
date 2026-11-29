@@ -10,7 +10,8 @@ use super::settings::{SETTING_SLOTS, SettingDesc, SettingState};
 use super::timer::{TIMER_SLOTS, Timer};
 use super::{
     BitsAnimation, ChipAnimation, Deferred, DeferredType, EVENT_QUEUE_LENGTH, ErrorInfo,
-    HomeAnimation, ListAnimation, MarqueeState, MenuRoll, PAGE_HASH_MAX, PageState, Status,
+    HomeAnimation, LABEL_MARQUEE_SLOTS, ListAnimation, MarqueeState, MenuRoll, PAGE_HASH_MAX,
+    PageState, Status,
 };
 use crate::gfx::Frame;
 use crate::model::{
@@ -42,8 +43,14 @@ pub struct Runtime<'a> {
     pub(crate) chip: ChipAnimation,
     /// 位掩码行的游标与翻转反馈。
     pub(crate) bits: BitsAnimation,
-    /// 跑马灯。
+    /// 菜单行的跑马灯。
     pub(crate) marquee: MarqueeState,
+    /// 页标题的跑马灯（菜单页与信息页一次只有一页在画，共用一个）。
+    pub(crate) title_marquee: MarqueeState,
+    /// 信息页每行行名的跑马灯，按行号取槽。
+    pub(crate) label_marquee: [MarqueeState; LABEL_MARQUEE_SLOTS],
+    /// 弹窗标题的跑马灯。
+    pub(crate) dialog_marquee: MarqueeState,
     /// 菜单右列取值的滚动数字。
     pub(crate) menu_roll: MenuRoll,
     /// 上一次刷新到这次刷新的间隔（毫秒），弹簧按它积分。
@@ -145,6 +152,9 @@ impl<'a> Runtime<'a> {
             chip: ChipAnimation::EMPTY,
             bits: BitsAnimation::EMPTY,
             marquee: MarqueeState::EMPTY,
+            title_marquee: MarqueeState::EMPTY,
+            label_marquee: [MarqueeState::EMPTY; LABEL_MARQUEE_SLOTS],
+            dialog_marquee: MarqueeState::EMPTY,
             menu_roll: MenuRoll::EMPTY,
             dt_ms: 0,
             overlay: Overlay::EMPTY,
@@ -274,6 +284,9 @@ impl<'a> Runtime<'a> {
         self.chip = ChipAnimation::EMPTY;
         self.bits = BitsAnimation::EMPTY;
         self.marquee = MarqueeState::EMPTY;
+        self.title_marquee = MarqueeState::EMPTY;
+        self.label_marquee = [MarqueeState::EMPTY; LABEL_MARQUEE_SLOTS];
+        self.dialog_marquee = MarqueeState::EMPTY;
         self.menu_roll = MenuRoll::EMPTY;
         self.overlay = Overlay::EMPTY;
         self.toast.visible = false;

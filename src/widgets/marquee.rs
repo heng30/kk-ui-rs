@@ -3,6 +3,7 @@
 //! 一次只滚一行（当前焦点行），所以一份状态就够。位置不缓存：每次按「阶段起点 +
 //! 匀速」现算，掉帧也不会越走越偏。
 
+use crate::gfx::Frame;
 use crate::ui::{MARQUEE_HOLD_MS, MARQUEE_SPEED_PX_S, MarqueeState};
 
 /// 停在起点的阶段。
@@ -23,8 +24,18 @@ fn travelled(now: u32, started: u32) -> i32 {
 ///
 /// `overflow` 是文字超出可用宽度的像素数，不大于 0 表示放得下，不需要滚动。
 pub(crate) fn advance(state: &mut MarqueeState, row: u16, now: u32, overflow: i16) -> i16 {
-    if overflow <= 0 || state.row != row {
+    if state.row != row {
         state.row = row;
+        state.phase = HOLD_START;
+        state.started = now;
+        return 0;
+    }
+    step(state, now, overflow)
+}
+
+/// 推进一份已经绑定好对象的跑马灯状态。
+fn step(state: &mut MarqueeState, now: u32, overflow: i16) -> i16 {
+    if overflow <= 0 {
         state.phase = HOLD_START;
         state.started = now;
         return 0;
@@ -67,6 +78,44 @@ pub(crate) fn advance(state: &mut MarqueeState, row: u16, now: u32, overflow: i1
     }
 }
 
+/// 左对齐画一行标签，放不下就横向滚动；返回是否正在滚动（调用方据此标脏）。
+pub(crate) fn label(
+    frame: &mut Frame<'_>,
+    state: &mut MarqueeState,
+    now: u32,
+    x: i16,
+    y: i16,
+    text: &str,
+    available: i16,
+) -> bool {
+    let overflow = frame.text_width(text) as i16 + 2 - available;
+    let offset = step(state, now, overflow);
+    frame.draw_text(x + offset, y, text);
+    overflow > 0
+}
+
+/// 在 `[x, x + width)` 内居中画标题；放不下时从左边起横向滚动，返回是否正在滚动。
+pub(crate) fn title(
+    frame: &mut Frame<'_>,
+    state: &mut MarqueeState,
+    now: u32,
+    x: i16,
+    width: i16,
+    y: i16,
+    text: &str,
+) -> bool {
+    let text_width = frame.text_width(text) as i16;
+    let overflow = text_width + 2 - width;
+    let offset = step(state, now, overflow);
+    let start = if overflow > 0 {
+        x
+    } else {
+        x + (width - text_width) / 2
+    };
+    frame.draw_text(start + offset, y, text);
+    overflow > 0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -82,6 +131,30 @@ mod tests {
             }
         }
         offset
+    }
+
+    #[test]
+    fn a_title_wider_than_its_box_scrolls() {
+        let mut buffer = [0u8; 512];
+        let mut frame = Frame::new(&mut buffer, 128, 32);
+        let mut state = MarqueeState::EMPTY;
+        assert!(!title(&mut frame, &mut state, 0, 0, 120, 0, "ab"));
+        assert!(
+            title(&mut frame, &mut state, 0, 8, 20, 0, "abcdefgh"),
+            "a title wider than the box must scroll"
+        );
+    }
+
+    #[test]
+    fn a_label_wider_than_its_column_scrolls() {
+        let mut buffer = [0u8; 512];
+        let mut frame = Frame::new(&mut buffer, 128, 32);
+        let mut state = MarqueeState::EMPTY;
+        assert!(!label(&mut frame, &mut state, 0, 0, 0, "ab", 120));
+        assert!(
+            label(&mut frame, &mut state, 0, 8, 0, "abcdefgh", 20),
+            "a label wider than its column must scroll"
+        );
     }
 
     #[test]

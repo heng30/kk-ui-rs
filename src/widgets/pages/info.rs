@@ -3,9 +3,10 @@
 use crate::gfx::{DrawMode, Frame};
 use crate::model::{InfoPage, InputAction, InputEvent, PageRoute, PageType};
 use crate::ui::{
-    INFO_HEADER_HEIGHT, INFO_SCROLL_MS, PageState, ROW_PITCH, Runtime, ease_q12, lerp_q12, round_q8,
+    INFO_HEADER_HEIGHT, INFO_SCROLL_MS, LABEL_MARQUEE_SLOTS, PageState, ROW_PITCH, Runtime,
+    ease_q12, lerp_q12, round_q8,
 };
-use crate::widgets::{Scrollbar, utils};
+use crate::widgets::{Scrollbar, marquee};
 
 /// 取当前页面对应的信息页。
 fn info_page(state: &PageState) -> &'static InfoPage {
@@ -137,13 +138,17 @@ pub(crate) fn info_draw(
 
     if header != 0 {
         rt.frame.set_clip(clip_x, 0, clip_width, header as u16);
-        utils::draw_centered(
+        if marquee::title(
             &mut rt.frame,
+            &mut rt.title_marquee,
+            rt.last_update,
             x_offset,
+            screen_width,
             1,
-            screen_width as u16,
             page.title.get(),
-        );
+        ) {
+            rt.dirty = true;
+        }
         rt.frame
             .draw_hline(x_offset, header - 1, (screen_width - 3) as u16);
         info_close_icon(&mut rt.frame, x_offset);
@@ -180,7 +185,18 @@ pub(crate) fn info_draw(
                     (name_right - name_left) as u16,
                     (screen_height - header) as u16,
                 );
-                rt.frame.draw_text(6 + x_offset, y, row.name.get());
+                let slot = (index % LABEL_MARQUEE_SLOTS) as u16;
+                if marquee::label(
+                    &mut rt.frame,
+                    &mut rt.label_marquee[slot as usize],
+                    rt.last_update,
+                    6 + x_offset,
+                    y,
+                    row.name.get(),
+                    name_right - name_left,
+                ) {
+                    rt.dirty = true;
+                }
             }
             rt.frame.set_clip(
                 content_left,

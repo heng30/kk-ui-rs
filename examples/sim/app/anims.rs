@@ -86,9 +86,11 @@ impl CustomPageHandler for Anims {
     ) {
         let now = APP_NOW.get();
         let frame: &mut Frame<'_> = ui.frame_mut();
-        let height = frame.height();
+        let (width, height) = (frame.width(), frame.height());
         frame.set_clip(clip_x, 0, clip_width, height as u16);
-        frame.draw_text(4 + x_offset, 1, PHRASE_TITLE_ANIMS.get());
+        let title = PHRASE_TITLE_ANIMS.get();
+        let title_x = (width - frame.text_width(title) as i16) / 2;
+        frame.draw_text(title_x + x_offset, 1, title);
         for (index, anim) in ICONS.iter().enumerate() {
             let x = LEFT + (index % PER_ROW) as i16 * STEP_X + x_offset;
             let y = TOP + (index / PER_ROW) as i16 * STEP_Y;

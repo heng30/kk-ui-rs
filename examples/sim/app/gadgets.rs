@@ -92,7 +92,9 @@ impl CustomPageHandler for Gadgets {
         let frame: &mut Frame<'_> = ui.frame_mut();
         let (width, height) = (frame.width(), frame.height());
         frame.set_clip(clip_x, 0, clip_width, height as u16);
-        frame.draw_text(4 + x_offset, 1, PHRASE_TITLE_GADGETS.get());
+        let title = PHRASE_TITLE_GADGETS.get();
+        let title_x = (width - frame.text_width(title) as i16) / 2;
+        frame.draw_text(title_x + x_offset, 1, title);
 
         let bar_width = (width - 52).max(5) as u16;
         frame.draw_text(4 + x_offset, 22, PHRASE_PROGRESS.get());

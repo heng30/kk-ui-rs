@@ -144,10 +144,17 @@ impl CustomPageHandler for Wave {
         let frame: &mut Frame<'_> = ui.frame_mut();
         let (width, height) = (frame.width(), frame.height());
         frame.set_clip(clip_x, 0, clip_width, height as u16);
-        frame.draw_text(4 + x_offset, 1, PHRASE_TITLE_WAVE.get());
-        frame.draw_text(width - 68 + x_offset, 1, "FPS:");
+        let title = PHRASE_TITLE_WAVE.get();
+        let title_x = (width - frame.text_width(title) as i16) / 2;
+        frame.draw_text(title_x + x_offset, 1, title);
+        // 标题占满中间，FPS 读数挪到最下面一行靠右。
         FPS_TEXT.with(|text| {
-            frame.draw_text(width - 36 + x_offset, 1, text);
+            let label = "FPS:";
+            let label_width = frame.text_width(label) as i16;
+            let value_width = frame.text_width(text) as i16;
+            let x = width - 8 - label_width - 4 - value_width;
+            frame.draw_text(x + x_offset, height - 32, label);
+            frame.draw_text(x + label_width + 4 + x_offset, height - 32, text);
         });
         frame.draw_line(width - 11 + x_offset, 5, width - 5 + x_offset, 11);
         frame.draw_line(width - 5 + x_offset, 5, width - 11 + x_offset, 11);

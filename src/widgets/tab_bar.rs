@@ -4,7 +4,8 @@
 //! 单色屏上指示条就是一条 2 px 的实心短横；页签文字居中，选中项不额外反白。
 
 use crate::gfx::Frame;
-use crate::ui::{Curve, Q12_ONE, curve_q12, lerp_q12, round_q8};
+use crate::ui::{Curve, MarqueeState, Q12_ONE, curve_q12, lerp_q12, round_q8};
+use crate::widgets::marquee;
 
 /// 指示条补间时长（毫秒）。
 pub const TAB_INDICATOR_MS: u32 = 220;
@@ -14,6 +15,8 @@ const INDICATOR_GAP: i16 = 14;
 const INDICATOR_HEIGHT: u16 = 2;
 /// 指示条相对一格两边各留的空白（像素）。
 const INDICATOR_INSET: i32 = 2;
+/// 同时可滚的页签数，多出来的复用槽位。
+const TAB_MARQUEE_SLOTS: usize = 4;
 
 /// 页签栏的动画状态。
 #[derive(Clone, Copy)]
@@ -28,6 +31,10 @@ pub struct TabBar {
     started: u32,
     /// 是否正在补间。
     active: bool,
+    /// 页签文字的跑马灯，按页签下标取槽。
+    marquee: [MarqueeState; TAB_MARQUEE_SLOTS],
+    /// 上一帧是否有页签因为放不下在滚动。
+    scrolling: bool,
 }
 
 impl TabBar {
@@ -38,6 +45,8 @@ impl TabBar {
         to_q8: 128,
         started: 0,
         active: false,
+        marquee: [MarqueeState::EMPTY; TAB_MARQUEE_SLOTS],
+        scrolling: false,
     };
 
     /// 当前选中的页签下标。
@@ -66,9 +75,9 @@ impl TabBar {
         self.select((self.selected + 1) % count, count, now);
     }
 
-    /// 指示条是否还在补间；页面据此决定要不要继续重画。
+    /// 指示条是否还在补间，或者有页签文字正在滚动；页面据此决定要不要继续重画。
     pub fn is_animating(&self, now: u32) -> bool {
-        self.active && now.wrapping_sub(self.started) < TAB_INDICATOR_MS
+        (self.active && now.wrapping_sub(self.started) < TAB_INDICATOR_MS) || self.scrolling
     }
 
     /// 指示条当前中心，Q8 页签下标；补间跑完时顺手收尾。
@@ -109,11 +118,15 @@ pub fn draw_tab_bar(
     if slot <= 0 {
         return;
     }
+    let mut scrolling = false;
     for (index, title) in titles.iter().enumerate() {
-        let center = x as i32 + slot * (2 * index as i32 + 1) / 2;
-        let text_width = frame.text_width(title) as i32;
-        frame.draw_text((center - text_width / 2) as i16, y, title);
+        let left = x as i32 + slot * index as i32;
+        let slot_state = &mut state.marquee[index % TAB_MARQUEE_SLOTS];
+        if marquee::title(frame, slot_state, now, left as i16, slot as i16, y, title) {
+            scrolling = true;
+        }
     }
+    state.scrolling = scrolling;
     let center = state.center_q8(now);
     let center_px_q8 = x as i32 * 256 + slot * center;
     let indicator_width = (slot - 2 * INDICATOR_INSET).max(2);

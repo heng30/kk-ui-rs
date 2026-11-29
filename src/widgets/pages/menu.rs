@@ -351,16 +351,15 @@ fn draw_row_label(
     row: u16,
     focused: bool,
 ) {
+    if !focused {
+        rt.frame.draw_text(x, y, text);
+        return;
+    }
     let overflow = rt.frame.text_width(text) as i16 + 2 - available;
-    let offset = if focused {
-        let offset = marquee::advance(&mut rt.marquee, row, rt.last_update, overflow);
-        if overflow > 0 {
-            rt.dirty = true;
-        }
-        offset
-    } else {
-        0
-    };
+    let offset = marquee::advance(&mut rt.marquee, row, rt.last_update, overflow);
+    if overflow > 0 {
+        rt.dirty = true;
+    }
     rt.frame.draw_text(x + offset, y, text);
 }
 
@@ -458,13 +457,17 @@ pub(crate) fn menu_draw(
 
     rt.frame
         .set_clip(clip_x, 0, clip_width, MENU_HEADER_HEIGHT as u16);
-    utils::draw_centered(
+    if marquee::title(
         &mut rt.frame,
+        &mut rt.title_marquee,
+        rt.last_update,
         x_offset,
+        screen_width,
         1,
-        screen_width as u16,
         page.title.get(),
-    );
+    ) {
+        rt.dirty = true;
+    }
 
     rt.frame
         .set_clip(clip_x, MENU_HEADER_HEIGHT, clip_width, content_height);

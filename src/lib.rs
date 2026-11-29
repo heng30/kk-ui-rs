@@ -114,21 +114,30 @@ macro_rules! shared {
     };
 }
 
-/// 批量声明 [`Text`] 静态文案，写法是 `名字 = "字面量"`。
+/// 批量声明 [`Text`] 静态文案，两种写法可以混着写：`名字 = "字面量"` 是不翻译的单语内容，
+/// `名字 = ("英文", "中文")` 是跟着 [`KkUi::set_locale`][crate::KkUi::set_locale] 走的双语文案。
 ///
 /// ```ignore
 /// kk_ui::texts! {
-///     UPTIME = "0s",
 ///     DEVICE_INFO = "KK_UI",
+///     UPTIME = ("0s", "0s"),
+///     PHASE_TEXT = ("Awake", "正常"),
 /// }
 /// ```
 #[macro_export]
 macro_rules! texts {
-    ($($(#[$attr:meta])* $name:ident = $text:literal),* $(,)?) => {
+    ($($(#[$attr:meta])* $name:ident = $value:tt),* $(,)?) => {
         $(
-            $(#[$attr])*
-            pub static $name: $crate::Text = $crate::Text::literal($text);
+            $crate::texts!(@one $(#[$attr])* $name = $value);
         )*
+    };
+    (@one $(#[$attr:meta])* $name:ident = ($en:literal, $zh:literal)) => {
+        $(#[$attr])*
+        pub static $name: $crate::Text = $crate::Text::phrase(&$crate::Phrase::new($en, $zh));
+    };
+    (@one $(#[$attr:meta])* $name:ident = $text:literal) => {
+        $(#[$attr])*
+        pub static $name: $crate::Text = $crate::Text::literal($text);
     };
 }
 
