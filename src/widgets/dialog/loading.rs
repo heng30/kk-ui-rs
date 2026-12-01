@@ -3,7 +3,7 @@
 use super::OverlayType;
 use crate::model::EVENT_NONE;
 use crate::ui::{Runtime, Status};
-use crate::widgets::{draw_spinner, utils};
+use crate::widgets::{draw_spinner, marquee};
 
 /// 指示器在每个点上停留的毫秒数，8 点转一圈约 1 秒。
 const STEP_MS: u32 = 120;
@@ -29,11 +29,15 @@ pub(crate) fn draw(rt: &mut Runtime<'_>, layout: &super::Layout) {
         .wrapping_div(STEP_MS)
         % 8;
     draw_spinner(&mut rt.frame, cx, cy, 10, step as u8);
-    utils::draw_centered(
+    if marquee::title(
         &mut rt.frame,
-        layout.dx,
+        &mut rt.dialog_marquee,
+        rt.last_update,
+        layout.dx + 8,
+        width - 16,
         layout.dy + 32,
-        width as u16,
         rt.overlay.text,
-    );
+    ) {
+        rt.dirty = true;
+    }
 }
