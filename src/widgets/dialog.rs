@@ -21,7 +21,7 @@ use crate::ui::{
     BOOL_VALUE_MS, Curve, DIALOG_CLOSE_MS, DIALOG_OPEN_MS, FOCUS_MS, INT_VALUE_MS, Phrase, Q12_ONE,
     Runtime, SPRING_BOUNCY, Status, TransitionKind, curve_q12, ease_q12, lerp_q12, round_q8,
 };
-use crate::widgets::{self, marquee, utils};
+use crate::widgets::{marquee, utils};
 
 pub(crate) use bits_editor::open as open_bits;
 pub(crate) use bool_editor::open as open_bool;
@@ -35,12 +35,16 @@ pub(crate) use state::{DialogFocus, Overlay, OverlayType, Row, Toast};
 pub(crate) use toast::draw as draw_toast;
 pub(crate) use toast::open as toast_open;
 
+/// 加载弹窗文案左右留白。
+pub(crate) const LOADING_PAD: i16 = 10;
+
 /// 弹窗最终宽度：文本编辑器要整屏，加载弹窗按文案长短留出余量，其余沿用 128 px 画布上的 122。
 fn dialog_width(rt: &Runtime) -> i16 {
     match rt.overlay.kind {
         OverlayType::LineInput => rt.frame.width() - 2,
         OverlayType::Loading => {
-            let text = rt.frame.text_width(rt.overlay.text) as i16 + 16;
+            // 两侧各 LOADING_PAD，另加跑马灯的 2 px 尾隙，否则放得下的文案也会滚。
+            let text = rt.frame.text_width(rt.overlay.text) as i16 + LOADING_PAD * 2 + 2;
             text.clamp(56, rt.frame.width() - 2)
         }
         _ => 122,
@@ -517,7 +521,6 @@ pub(crate) fn draw(rt: &mut Runtime<'_>) {
     {
         let frame = &mut rt.frame;
         frame.reset_clip();
-        widgets::draw_drop_shadow(frame, x, y, width as u16, height as u16);
         frame.set_draw_mode(DrawMode::Clear);
         frame.draw_rbox(x, y, width as u16, height as u16, 3);
         frame.set_draw_mode(DrawMode::Set);

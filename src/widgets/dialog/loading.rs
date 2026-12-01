@@ -33,8 +33,8 @@ pub(crate) fn draw(rt: &mut Runtime<'_>, layout: &super::Layout) {
         &mut rt.frame,
         &mut rt.dialog_marquee,
         rt.last_update,
-        layout.dx + 8,
-        width - 16,
+        layout.dx + super::LOADING_PAD,
+        width - super::LOADING_PAD * 2,
         layout.dy + 32,
         rt.overlay.text,
     ) {
