@@ -40,6 +40,7 @@ pub(crate) fn open(rt: &mut Runtime, entry: &'static ChoiceBinding, now: u32) ->
         rt.overlay.draft = value;
         rt.overlay.original = value;
         rt.overlay.previous = value;
+        super::snap_focus(rt);
     }
     status
 }
@@ -72,6 +73,16 @@ pub(crate) fn commit(rt: &mut Runtime, now: u32) {
     super::close(rt, now);
 }
 
+/// 取值框的横向范围：左边与宽度，相对弹窗内容区，随当前标签一起变宽。
+pub(crate) fn value_rect(rt: &Runtime) -> (i16, i16) {
+    value_rect_for(binding(rt), rt.overlay.draft, &rt.frame)
+}
+
+/// 第 `index` 个标签的取值框：左边与宽度，相对弹窗内容区。
+fn value_rect_for(entry: &ChoiceBinding, index: i32, frame: &Frame<'_>) -> (i16, i16) {
+    super::value_box(frame.text_width(label(entry, index).get()) as i16)
+}
+
 /// 绘制标题、标签与按钮；编辑态额外画上下箭头。
 pub(crate) fn draw(rt: &mut Runtime<'_>, layout: &super::Layout) {
     let overlay = rt.overlay;
@@ -96,17 +107,19 @@ pub(crate) fn draw(rt: &mut Runtime<'_>, layout: &super::Layout) {
 fn draw_value(overlay: &Overlay, entry: &ChoiceBinding, frame: &mut Frame<'_>, dx: i16, dy: i16) {
     let previous = label(entry, overlay.previous).get();
     let draft = label(entry, overlay.draft).get();
-    frame.set_clip(39 + dx, 21 + dy, 46, 16);
+    let (left, width) = value_rect_for(entry, overlay.draft, frame);
+    let (x, w) = (left + dx, width as u16);
+    frame.set_clip(x, 21 + dy, w, 16);
     if overlay.value_moving {
         let offset = (16 * overlay.value_q12 as i32 / Q12_ONE as i32) as i16;
         if overlay.value_direction > 0 {
-            draw_centered(frame, 39 + dx, 21 + dy - offset, 46, previous);
-            draw_centered(frame, 39 + dx, 37 + dy - offset, 46, draft);
+            draw_centered(frame, x, 21 + dy - offset, w, previous);
+            draw_centered(frame, x, 37 + dy - offset, w, draft);
         } else {
-            draw_centered(frame, 39 + dx, 21 + dy + offset, 46, previous);
-            draw_centered(frame, 39 + dx, 5 + dy + offset, 46, draft);
+            draw_centered(frame, x, 21 + dy + offset, w, previous);
+            draw_centered(frame, x, 5 + dy + offset, w, draft);
         }
     } else {
-        draw_centered(frame, 39 + dx, 21 + dy, 46, draft);
+        draw_centered(frame, x, 21 + dy, w, draft);
     }
 }

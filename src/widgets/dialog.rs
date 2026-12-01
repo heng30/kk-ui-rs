@@ -37,6 +37,19 @@ pub(crate) use toast::open as toast_open;
 
 /// 加载弹窗文案左右留白。
 pub(crate) const LOADING_PAD: i16 = 10;
+/// 弹窗内容区的宽度（像素）。
+pub(crate) const CONTENT_WIDTH: i16 = 122;
+/// 取值框相对文本左右各留的空白（像素）。
+const VALUE_INSET: i16 = 4;
+/// 取值框到内容区边缘的最小留白：外框 3 px 再加 1 px 间隙。
+const VALUE_EDGE: i16 = 4;
+
+/// 取值框的横向范围：左边与宽度，相对弹窗内容区，超长时夹到外框内侧。
+pub(crate) fn value_box(text_width: i16) -> (i16, i16) {
+    let room = CONTENT_WIDTH - VALUE_EDGE * 2;
+    let width = (text_width + VALUE_INSET * 2).min(room);
+    (VALUE_EDGE + (room - width) / 2, width)
+}
 
 /// 弹窗最终宽度：文本编辑器要整屏，加载弹窗按文案长短留出余量，其余沿用 128 px 画布上的 122。
 fn dialog_width(rt: &Runtime) -> i16 {
@@ -122,11 +135,13 @@ fn focus_rect(rt: &Runtime, focus: DialogFocus) -> (i16, i16, i16, i16) {
             let row = rt.overlay.cursor.saturating_sub(rt.overlay.top) as i16;
             return (15 + dx, 21 + dy + row * 16, 94, 16);
         }
-        if rt.overlay.kind == OverlayType::Bool {
-            let (x, width) = bool_editor::value_rect(rt);
-            return (x + dx, 21 + dy, width, 16);
-        }
-        return (39 + dx, 21 + dy, 46, 16);
+        let (x, width) = match rt.overlay.kind {
+            OverlayType::Bool => bool_editor::value_rect(rt),
+            OverlayType::Int => int_editor::value_rect(rt),
+            OverlayType::Choice => choice_editor::value_rect(rt),
+            _ => (39, 46),
+        };
+        return (x + dx, 21 + dy, width, 16);
     }
     let y = footer_y(rt) + dy;
     let (x, width) = footer_button(rt, focus == DialogFocus::Confirm);
@@ -180,6 +195,21 @@ fn set_focus(rt: &mut Runtime, focus: DialogFocus, now: u32) {
     rt.overlay.focus_started = now;
     rt.overlay.focus_moving = true;
     rt.dirty = true;
+}
+
+/// 按当前草稿重算焦点矩形，不播补间。
+///
+/// 取值框的宽度跟着文本走，换值后必须重算，否则框会停在打开时的宽度上。
+pub(crate) fn snap_focus(rt: &mut Runtime) {
+    let (x, y, width, height) = focus_rect(rt, rt.overlay.focus_mode);
+    rt.overlay.focus = (
+        x as i32 * 256,
+        y as i32 * 256,
+        width as i32 * 256,
+        height as i32 * 256,
+    );
+    rt.overlay.focus_from = rt.overlay.focus;
+    rt.overlay.focus_moving = false;
 }
 
 /// 当前帧弹窗的几何：内容偏移 `(dx, dy)` 与动画中的外框 `(x, y, width, height)`。
@@ -289,6 +319,7 @@ fn apply_value(rt: &mut Runtime, next: i32, increase: bool, now: u32) {
     rt.overlay.value_q12 = 0;
     rt.overlay.value_started = now;
     rt.overlay.value_moving = true;
+    snap_focus(rt);
     rt.dirty = true;
 }
 
@@ -569,7 +600,15 @@ pub(crate) fn draw(rt: &mut Runtime<'_>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Q12_ONE, squeeze};
+    use super::{CONTENT_WIDTH, Q12_ONE, squeeze, value_box};
+
+    #[test]
+    fn a_value_box_follows_its_text_and_stops_at_the_content_edge() {
+        assert_eq!(value_box(32), (41, 40));
+        let (left, width) = value_box(400);
+        assert_eq!(width, CONTENT_WIDTH - 8, "long text is clamped");
+        assert_eq!(left, 4, "and stays inside the dialog frame");
+    }
 
     #[test]
     fn a_squeezed_dialog_shrinks_towards_its_middle() {

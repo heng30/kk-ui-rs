@@ -28,6 +28,7 @@ pub(crate) fn open(rt: &mut Runtime, entry: &'static IntBinding, now: u32) -> St
         rt.overlay.draft = value;
         rt.overlay.original = value;
         rt.overlay.previous = value;
+        super::snap_focus(rt);
     }
     status
 }
@@ -60,6 +61,13 @@ pub(crate) fn commit(rt: &mut Runtime, now: u32) {
     super::close(rt, now);
 }
 
+/// 取值框的横向范围：左边与宽度，相对弹窗内容区，随草稿文本一起变宽。
+pub(crate) fn value_rect(rt: &Runtime) -> (i16, i16) {
+    let mut buffer = [0u8; BUFFER_LEN];
+    let text = format_int(rt.overlay.draft, binding(rt).unit, &mut buffer);
+    super::value_box(rt.frame.text_width(text) as i16)
+}
+
 /// 绘制标题、取值与按钮；编辑态额外画上下箭头。
 pub(crate) fn draw(rt: &mut Runtime<'_>, layout: &super::Layout) {
     let entry = binding(rt);
@@ -89,9 +97,11 @@ fn draw_value(rt: &mut Runtime<'_>, unit: &str, layout: &super::Layout) {
         1
     };
     rt.overlay.roll.set(text, dir, rt.last_update);
-    let width = rt.overlay.roll.width() as i16;
-    let x = 39 + layout.dx + (46 - width) / 2;
-    rt.frame.set_clip(39 + layout.dx, 21 + layout.dy, 46, 16);
+    let width = rt.frame.text_width(text) as i16;
+    let (left, box_width) = value_rect(rt);
+    let x = left + layout.dx + (box_width - width) / 2;
+    rt.frame
+        .set_clip(left + layout.dx, 21 + layout.dy, box_width as u16, 16);
     rt.overlay
         .roll
         .draw(&mut rt.frame, x, 21 + layout.dy, rt.last_update);

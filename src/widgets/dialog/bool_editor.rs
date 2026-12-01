@@ -28,6 +28,7 @@ pub(crate) fn open(rt: &mut Runtime, entry: &'static BoolBinding, now: u32) -> S
         rt.overlay.draft = value;
         rt.overlay.original = value;
         rt.overlay.previous = value;
+        super::snap_focus(rt);
     }
     status
 }

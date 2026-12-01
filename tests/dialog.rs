@@ -71,7 +71,7 @@ static INT_LEVEL: IntBinding = IntBinding {
     minimum: 0,
     maximum: 100,
     step: 1,
-    unit: "",
+    unit: "ms",
     changed_event: EVENT_INT,
 };
 static BOOL_SWITCH: BoolBinding = BoolBinding {
@@ -165,6 +165,28 @@ fn int_editor_commits_after_ending_edit() {
     );
     assert_eq!(INT_VALUE.get(), 9, "committed value");
     assert_eq!(panel.ui.poll_event(), Some(EVENT_INT));
+}
+
+/// 焦点框中间一行最长的连续亮段，就是取值框的宽度（空字库不画字形）。
+fn value_box_width(panel: &Panel) -> i16 {
+    let frame = panel.ui.frame();
+    let (mut best, mut run) = (0, 0);
+    for x in 7..121 {
+        run = if frame.pixel(x, 29) { run + 1 } else { 0 };
+        best = best.max(run);
+    }
+    best
+}
+
+#[test]
+fn int_editor_value_box_follows_the_text() {
+    let mut panel = Panel::new();
+    panel.press(KEY_OK); // 首页 → 菜单
+    panel.press(KEY_OK); // 打开整数编辑器
+    // 空字库每个字符 16 px：框宽 = 文本宽 + 左右各 4 px。
+    assert_eq!(value_box_width(&panel), 72, "10ms");
+    panel.press(KEY_DOWN); // 10 → 9
+    assert_eq!(value_box_width(&panel), 56, "9ms");
 }
 
 #[test]
