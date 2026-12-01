@@ -238,7 +238,7 @@ the `tool` feature, so installing it means enabling the feature:
 
 ```text
 kkui-tool font <dir or file>... [--out font]  # collect characters, emit 3 font tables + text.txt
-kkui-tool icon <image> [--size 32] [-o out]   # png/jpeg/webp → XBM bitmap (raw .bin)
+kkui-tool icon <image or dir>... [--size 32] [-o out]   # png/jpeg/webp → XBM bitmap (raw .bin)
 ```
 
 `font` takes characters from two sources: **printable ASCII (English letters, digits,
@@ -258,6 +258,12 @@ available is decided by the BDF, and characters it lacks are listed but left out
 `icon` scales the image to `--size` square and binarizes it (dark counts as lit, transparent as
 off), then writes raw binary in the bit order of `draw_xbm`: least significant bit first, rows
 aligned to 8 pixels, 32×32 being exactly 128 bytes.
+
+Inputs may be several files, or directories (scanned recursively, only `png`/`jpg`/`jpeg`/`webp`).
+With a single output `-o` is a file path; with more than one it is a directory (created when
+missing) and each file is named after its source image stem plus `.bin`. Without `-o` the results
+land next to their sources. Two images resolving to the same output name fail the run instead of
+silently overwriting each other.
 
 The `Makefile` in this directory wires both steps together: `make` generates the font for
 `examples/sim` and then runs the simulator, `make font` only generates the font, and

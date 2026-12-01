@@ -14,6 +14,8 @@
 //! kkui-tool font ../ili9341-lcd-kkui/src --out assets/font
 //! # 图片转 32×32 图标
 //! kkui-tool icon logo.png --size 32 -o assets/icon.bin
+//! # 整目录批量转，输出到 assets/icons
+//! kkui-tool icon ../art --size 32 -o assets/icons
 //! ```
 
 use std::{
@@ -41,6 +43,8 @@ const CODEPOINT_FILE: &str = "cp.bin";
 const TEXT_FILE: &str = "text.txt";
 /// 扫描时跳过的目录：编译产物与版本库内部，没有正文。
 const SKIP_DIRS: [&str; 3] = ["target", ".git", "node_modules"];
+/// `icon` 认的图片扩展名，与 `image` 特性里开的那几种一致。
+const IMAGE_EXTS: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
 /// 报告缺字时最多列几个，避免刷屏。
 const LOST_PREVIEW: usize = 40;
 
@@ -64,14 +68,15 @@ enum Command {
         #[arg(short, long, default_value = "font")]
         out: PathBuf,
     },
-    /// Convert an image into a 1 bit XBM bitmap (bit order matches kk_ui::draw_xbm)
+    /// Convert images into 1 bit XBM bitmaps (bit order matches kk_ui::draw_xbm)
     Icon {
-        /// Source image: png, jpeg or webp
-        image: PathBuf,
-        /// Edge length of the output icon in pixels
+        /// Source images or directories of png, jpeg and webp files
+        #[arg(required = true)]
+        images: Vec<PathBuf>,
+        /// Edge length of the output icons in pixels
         #[arg(short, long, default_value_t = 32)]
         size: u32,
-        /// Output path, defaults to the input path with a .bin extension
+        /// Output file, or output directory when several images are produced
         #[arg(short, long)]
         out: Option<PathBuf>,
     },
@@ -81,7 +86,7 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     let result = match &cli.command {
         Command::Font { paths, out } => font(paths, out),
-        Command::Icon { image, size, out } => icon(image, *size, out.as_deref()),
+        Command::Icon { images, size, out } => icon(images, *size, out.as_deref()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -251,13 +256,105 @@ fn read_text(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// 把图片缩到 `size` 见方并二值化，按 XBM 位序（低位在前、每行 8 像素对齐）写出。
+/// 把每张图片缩到 `size` 见方并二值化，按 XBM 位序（低位在前、每行 8 像素对齐）写出。
 ///
 /// 深色像素算作点亮、透明像素算作熄灭，所以图标应当是透明底加实心图案。
-fn icon(image: &Path, size: u32, out: Option<&Path>) -> Result<(), String> {
+/// 只产出一张图且 `out` 不是现成目录时 `out` 按文件路径写；否则 `out` 按目录写，
+/// 文件名取输入图片的主名加 `.bin`。不给 `out` 就写回各图片旁边。
+fn icon(inputs: &[PathBuf], size: u32, out: Option<&Path>) -> Result<(), String> {
     if size == 0 || size > 1024 {
         return Err("size must be between 1 and 1024".to_string());
     }
+    let mut images = Vec::new();
+    for input in inputs {
+        if input.is_dir() {
+            scan_images(input, &mut images);
+        } else if input.is_file() {
+            images.push(input.clone());
+        } else {
+            return Err(format!("{}: no such file or directory", input.display()));
+        }
+    }
+    if images.is_empty() {
+        return Err("no images found".to_string());
+    }
+    // 排序只为让 `read_dir` 的随机顺序不影响输出顺序。
+    images.sort();
+
+    let out_dir = out.filter(|path| images.len() > 1 || path.is_dir());
+    let mut jobs = Vec::new();
+    for image in images {
+        let target = if let Some(dir) = out_dir {
+            let mut name = image
+                .file_stem()
+                .map(|s| s.to_os_string())
+                .unwrap_or_default();
+            name.push(".bin");
+            dir.join(name)
+        } else if let Some(file) = out {
+            file.to_path_buf()
+        } else {
+            image.with_extension("bin")
+        };
+        jobs.push((image, target));
+    }
+    // 同名图片落进同一个输出目录会互相覆盖，先拦下来。
+    let mut targets = BTreeSet::new();
+    for (_, target) in &jobs {
+        if !targets.insert(target.clone()) {
+            return Err(format!(
+                "{}: more than one image maps to this path",
+                target.display()
+            ));
+        }
+    }
+
+    if let Some(dir) = out_dir {
+        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    for (image, target) in &jobs {
+        let bits = rasterize(image, size)?;
+        write(target, &bits)?;
+        println!(
+            "wrote {} ({size}x{size}, {} bytes)",
+            target.display(),
+            bits.len()
+        );
+    }
+    Ok(())
+}
+
+/// 递归扫目录，只收 `IMAGE_EXTS` 里的图片，跟 `scan` 一样跳过编译产物。
+fn scan_images(dir: &Path, images: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            if SKIP_DIRS.iter().any(|skip| entry.file_name() == *skip) {
+                continue;
+            }
+            scan_images(&path, images);
+        } else if is_image(&path) {
+            images.push(path);
+        }
+    }
+}
+
+/// 扩展名是不是 `IMAGE_EXTS` 里的，大小写不敏感。
+fn is_image(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| {
+            IMAGE_EXTS
+                .iter()
+                .any(|known| ext.eq_ignore_ascii_case(known))
+        })
+}
+
+/// 读一张图片，缩到 `size` 见方后二值化，按 XBM 位序打包成 `size × ceil(size/8)` 字节。
+fn rasterize(image: &Path, size: u32) -> Result<Vec<u8>, String> {
     let source = image::open(image).map_err(|e| format!("{}: {e}", image.display()))?;
     let scaled = image::imageops::resize(
         &source.to_rgba8(),
@@ -275,15 +372,7 @@ fn icon(image: &Path, size: u32, out: Option<&Path>) -> Result<(), String> {
             bits[y as usize * stride + x as usize / 8] |= 1u8 << (x % 8);
         }
     }
-    let fallback = image.with_extension("bin");
-    let out = out.unwrap_or(&fallback);
-    write(out, &bits)?;
-    println!(
-        "wrote {} ({size}x{size}, {} bytes)",
-        out.display(),
-        bits.len()
-    );
-    Ok(())
+    Ok(bits)
 }
 
 /// 把字符印成好认的形式，控制字符与非 ASCII 走 `U+XXXX`。
@@ -344,5 +433,63 @@ mod tests {
         );
         assert!(!chars.contains(&'丙'), "comment char leaked");
         assert!(!chars.contains(&'丁'), "non-rust file should be skipped");
+    }
+
+    /// 建一个临时目录，调用方自己收拾。
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("kkui-tool-{tag}-{}", std::process::id()));
+        fs::create_dir_all(&dir).expect("failed to create temp dir");
+        dir
+    }
+
+    /// 存一张 4×4 的纯黑 png。
+    fn black_png(path: &Path) {
+        image::RgbaImage::from_pixel(4, 4, image::Rgba([0, 0, 0, 255]))
+            .save(path)
+            .expect("failed to save png");
+    }
+
+    #[test]
+    fn image_scan_is_recursive_and_extension_filtered() {
+        let dir = temp_dir("scan-images");
+        let nested = dir.join("nested");
+        let skipped = dir.join("target");
+        fs::create_dir_all(&nested).expect("failed to create nested dir");
+        fs::create_dir_all(&skipped).expect("failed to create skipped dir");
+        black_png(&dir.join("a.png"));
+        black_png(&nested.join("b.PNG"));
+        fs::write(dir.join("c.txt"), "not an image").expect("write c.txt");
+        black_png(&skipped.join("d.png"));
+
+        let mut images = Vec::new();
+        scan_images(&dir, &mut images);
+        fs::remove_dir_all(&dir).expect("failed to remove temp dir");
+        images.sort();
+
+        assert_eq!(images, [dir.join("a.png"), nested.join("b.PNG")]);
+    }
+
+    #[test]
+    fn icon_writes_one_bin_per_image() {
+        let dir = temp_dir("icon-batch");
+        black_png(&dir.join("a.png"));
+        black_png(&dir.join("b.png"));
+        let out = dir.join("out");
+
+        icon(std::slice::from_ref(&dir), 8, Some(&out)).expect("batch conversion failed");
+
+        for name in ["a.bin", "b.bin"] {
+            let bits = fs::read(out.join(name)).expect("missing output bin");
+            assert_eq!(bits, [0xFF; 8], "{name} should be all ones");
+        }
+
+        let other = temp_dir("icon-clash");
+        black_png(&other.join("a.png"));
+        let err = icon(&[dir.join("a.png"), other.join("a.png")], 8, Some(&out))
+            .expect_err("same stem must be rejected");
+        assert!(err.contains("more than one image"), "{err}");
+
+        fs::remove_dir_all(&dir).expect("failed to remove temp dir");
+        fs::remove_dir_all(&other).expect("failed to remove temp dir");
     }
 }

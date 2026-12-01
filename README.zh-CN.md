@@ -219,7 +219,7 @@ if let Some(bitmap) = kk_ui::cjk::GLYPHS.glyph('中') {
 
 ```text
 kkui-tool font <目录或文件>... [--out font]  # 采集字符，产出 3 张字库表 + text.txt
-kkui-tool icon <图片> [--size 32] [-o 输出]   # png/jpeg/webp → XBM 位图（raw .bin）
+kkui-tool icon <图片或目录>... [--size 32] [-o 输出]   # png/jpeg/webp → XBM 位图（raw .bin）
 ```
 
 `font` 的字符来源分两部分：**可打印 ASCII（英文字母、数字、英文标点）始终收录**；中文
@@ -234,6 +234,10 @@ BDF 在编译期就 `include_bytes!` 进了工具（装出来的二进制约 21 
 
 `icon` 把图缩到 `--size` 见方再二值化（深色算点亮、透明算熄灭），按 `draw_xbm`
 的位序写 raw 二进制：低位在前、每行 8 像素对齐，32×32 正好 128 字节。
+
+输入可以给多个文件，也可以给目录：目录递归扫描，只认 `png`/`jpg`/`jpeg`/`webp`。只产出一张图时
+`-o` 是文件路径；产出的不止一张时 `-o` 是目录（不存在会自动创建），文件名取输入图片的主名加 `.bin`，
+不给 `-o` 就写回各图片旁边。多张图算出同一个输出名会直接报错，不会互相覆盖。
 
 本目录的 `Makefile` 把这两步串起来了：`make` 先给 `examples/sim` 生成字库再跑模拟器，
 `make font` 只生成字库，`make snapshot` 出无头截图。
