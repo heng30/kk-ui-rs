@@ -22,6 +22,12 @@ pub const KEY_UP: u8 = 1 << 0;
 pub const KEY_DOWN: u8 = 1 << 1;
 /// 按键位：确定。
 pub const KEY_OK: u8 = 1 << 2;
+/// 按键位：左。
+pub const KEY_LEFT: u8 = 1 << 3;
+/// 按键位：右。
+pub const KEY_RIGHT: u8 = 1 << 4;
+/// 全部按键位。
+pub const KEY_ALL: u8 = KEY_UP | KEY_DOWN | KEY_OK | KEY_LEFT | KEY_RIGHT;
 
 /// 运行时文本缓冲的最大字节数，按 UTF-8 计；32 字节能放下 10 个汉字。
 pub const TEXT_LEN: usize = 32;
@@ -252,7 +258,7 @@ impl LineInput {
 /// 一次刷新传入的原始输入。
 #[derive(Clone, Copy, Default)]
 pub struct Input {
-    /// 按键位掩码，取 [`KEY_UP`] / [`KEY_DOWN`] / [`KEY_OK`] 的组合。
+    /// 按键位掩码，取 [`KEY_UP`] / [`KEY_DOWN`] / [`KEY_OK`] 以及左右键的组合。
     pub keys: u8,
     /// 编码器增量，正值为向下、负值为向上。
     pub encoder_delta: i16,
@@ -265,6 +271,10 @@ pub enum InputAction {
     Up,
     /// 向下。
     Down,
+    /// 向左。
+    Left,
+    /// 向右。
+    Right,
     /// 确定。
     Ok,
     /// 返回：由长按确定触发，弹窗里等同取消，页面上等同返回上一页。
@@ -291,6 +301,18 @@ pub struct InputEvent {
     pub source: InputSource,
     /// 一次性合并的步数。
     pub steps: u16,
+}
+
+impl InputEvent {
+    /// 把左右折成上下：只有单行输入框用左右，其余组件共用一套上下处理。
+    pub(crate) fn as_vertical(self) -> Self {
+        let action = match self.action {
+            InputAction::Left => InputAction::Up,
+            InputAction::Right => InputAction::Down,
+            other => other,
+        };
+        Self { action, ..self }
+    }
 }
 
 /// 页面类型。

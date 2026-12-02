@@ -1,8 +1,8 @@
-//! 文本编辑器弹窗：预览行加四行软键盘，上下键在行内移动，确定按下键。
+//! 文本编辑器弹窗：预览行加四行软键盘，左右键在行内移动，上下键换行。
 //!
-//! 每行两端是上下箭头的换行按钮：面板只有上、下、确定三个键，行内靠上下键横着走，
-//! 换行靠按确定踩这两个按钮，退格只在字符区的最后一行。字母层与数字符号层各有一套字符表，`C` 是锁定式
-//! 大写，`123`/`abc` 切层。屏幕矮到放不下四行完整键时字形会被裁剪，见 [`keyboard_area`]。
+//! 每行两端还有上下箭头的换行按钮，给只有上、下、确定三个键的面板用：行内靠上下键横着走，
+//! 换行靠按确定踩这两个按钮。退格只在字符区的最后一行。字母层与数字符号层各有一套字符表，
+//! `C` 是锁定式大写，`123`/`abc` 切层。屏幕矮到放不下四行完整键时字形会被裁剪，见 [`keyboard_area`]。
 
 use super::{OverlayType, Row};
 use crate::gfx::{DrawMode, Frame};
@@ -194,14 +194,16 @@ fn key_rect(rt: &Runtime, symbols: bool, row: u8, col: u8) -> (i16, i16, i16, i1
     }
 }
 
-/// 处理输入：上下键在本行内移动光标，确定按下光标下的键。
+/// 处理输入：左右在本行内移动光标，上下换到相邻行，确定按下光标下的键。
 pub(crate) fn input(rt: &mut Runtime, event: InputEvent, now: u32) {
     let steps = event.steps.min(127) as i16;
     match event.action {
         // 长按确定在键盘上就是按一下键，返回只有「esc」和面板的返回键。
         InputAction::Ok | InputAction::Back => press(rt, now),
-        InputAction::Up => move_cursor(rt, -steps),
-        InputAction::Down => move_cursor(rt, steps),
+        InputAction::Left => move_cursor(rt, -steps),
+        InputAction::Right => move_cursor(rt, steps),
+        InputAction::Up => change_row(rt, -1),
+        InputAction::Down => change_row(rt, 1),
     }
 }
 

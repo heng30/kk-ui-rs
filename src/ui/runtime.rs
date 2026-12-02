@@ -64,7 +64,7 @@ pub struct Runtime<'a> {
     /// 待处理的延迟请求。
     pub(super) deferred: Deferred,
     /// 三个按键的消抖状态，下标对应按键位。
-    pub(super) keys: [KeyState; 3],
+    pub(super) keys: [KeyState; 5],
     /// 事件环形队列。
     pub(super) events: [EventId; EVENT_QUEUE_LENGTH],
     /// 队列头部下标。
@@ -176,7 +176,7 @@ impl<'a> Runtime<'a> {
                 text: "",
                 duration: 0,
             },
-            keys: [KeyState::default(); 3],
+            keys: [KeyState::default(); 5],
             events: [EVENT_NONE; EVENT_QUEUE_LENGTH],
             event_head: 0,
             event_count: 0,

@@ -15,9 +15,9 @@
 //! ```
 //!
 //! 底部按键栏对应 `KEY_UP` / `KEY_DOWN` / `KEY_OK` 与截图，键盘同效：
-//! ↑/←/k/h 上、↓/→/j/l 下、回车确定、S 截图（存 `sim-<n>.png`）。
+//! ↑/k 上、↓/j 下、←/h 左、→/l 右、回车确定、S 截图（存 `sim-<n>.png`）。
 
-use crate::{Frame, KEY_DOWN, KEY_OK, KEY_UP};
+use crate::{Frame, KEY_DOWN, KEY_LEFT, KEY_OK, KEY_RIGHT, KEY_UP};
 use eframe::egui;
 use std::boxed::Box;
 use std::error::Error;
@@ -57,7 +57,7 @@ pub struct Options {
 pub struct Context<'a> {
     /// 仿真时间（毫秒），单调递增。
     pub now: u32,
-    /// 本帧按住的按键位掩码，`KEY_UP` / `KEY_DOWN` / `KEY_OK` 的组合。
+    /// 本帧按住的按键位掩码，[`KEY_ALL`](crate::KEY_ALL) 里任意几位的组合。
     pub keys: u8,
     /// 本帧要显示到窗口的画布，由 [`Context::show`] 填写。
     canvas: &'a mut Canvas,
@@ -233,13 +233,13 @@ where
         let pressed = |key| ctx.input(|i| i.key_pressed(key));
         for (key, mapped) in [
             (egui::Key::ArrowUp, KEY_UP),
-            (egui::Key::ArrowLeft, KEY_UP),
             (egui::Key::K, KEY_UP),
-            (egui::Key::H, KEY_UP),
+            (egui::Key::ArrowLeft, KEY_LEFT),
+            (egui::Key::H, KEY_LEFT),
             (egui::Key::ArrowDown, KEY_DOWN),
-            (egui::Key::ArrowRight, KEY_DOWN),
             (egui::Key::J, KEY_DOWN),
-            (egui::Key::L, KEY_DOWN),
+            (egui::Key::ArrowRight, KEY_RIGHT),
+            (egui::Key::L, KEY_RIGHT),
             (egui::Key::Enter, KEY_OK),
         ] {
             if pressed(key) {

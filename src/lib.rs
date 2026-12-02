@@ -31,9 +31,9 @@ pub use gfx::{DrawMode, Frame, MAX_POLYGON_EDGES};
 pub use model::{
     App, BitsBinding, BoolBinding, ChipBinding, ChoiceBinding, ConfirmDesc, CustomPage, EVENT_NONE,
     EventId, HomeIcon, HomeItem, HomePage, InfoPage, InfoRow, Input, InputAction, InputEvent,
-    InputSource, IntBinding, ItemState, KEY_DOWN, KEY_OK, KEY_UP, LINE_INPUT_LEN, LineInput,
-    LineInputBinding, MAX_BITS, MenuAction, MenuItem, MenuPage, PageRoute, PageType, Shared, Text,
-    Texts,
+    InputSource, IntBinding, ItemState, KEY_ALL, KEY_DOWN, KEY_LEFT, KEY_OK, KEY_RIGHT, KEY_UP,
+    LINE_INPUT_LEN, LineInput, LineInputBinding, MAX_BITS, MenuAction, MenuItem, MenuPage,
+    PageRoute, PageType, Shared, Text, Texts,
 };
 pub use ui::{
     CustomPageHandler, ErrorInfo, FRAME_SAMPLES, FrameStats, KkUi, Locale, Phrase, PowerPhase,

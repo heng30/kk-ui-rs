@@ -5,7 +5,7 @@
 
 use kk_ui::{
     App, BoolBinding, ConfirmDesc, Frame, Glyphs, HomePage, Input, IntBinding, KEY_DOWN, KEY_OK,
-    KkUi, MenuAction, MenuItem, MenuPage, PageRoute, Phrase, Shared, Texts, set_font,
+    KEY_RIGHT, KkUi, MenuAction, MenuItem, MenuPage, PageRoute, Phrase, Shared, Texts, set_font,
 };
 
 kk_ui::event_ids! {
@@ -187,6 +187,17 @@ fn int_editor_value_box_follows_the_text() {
     assert_eq!(value_box_width(&panel), 72, "10ms");
     panel.press(KEY_DOWN); // 10 → 9
     assert_eq!(value_box_width(&panel), 56, "9ms");
+}
+
+#[test]
+fn right_folds_to_down_on_pages() {
+    let mut panel = Panel::new();
+    panel.press(KEY_OK); // 首页 → 菜单
+    panel.press(KEY_RIGHT); // 页面上左右等同于上下
+    panel.press(KEY_RIGHT);
+    panel.press(KEY_OK); // 打开确认框，初始焦点在取消
+    panel.press(KEY_OK);
+    assert_eq!(panel.ui.poll_event(), Some(EVENT_CANCELLED));
 }
 
 #[test]

@@ -1,8 +1,9 @@
 //! 单行输入框：行内移动、两端换行按钮、大写锁定、退格与取消。
 
 use kk_ui::{
-    App, Frame, Glyphs, HomeItem, HomePage, Input, KEY_DOWN, KEY_OK, KEY_UP, KkUi, LineInput,
-    LineInputBinding, MenuAction, MenuItem, MenuPage, PageRoute, Phrase, Texts, set_font,
+    App, Frame, Glyphs, HomeItem, HomePage, Input, KEY_DOWN, KEY_LEFT, KEY_OK, KEY_RIGHT, KEY_UP,
+    KkUi, LineInput, LineInputBinding, MenuAction, MenuItem, MenuPage, PageRoute, Phrase, Texts,
+    set_font,
 };
 
 kk_ui::event_ids! {
@@ -133,17 +134,17 @@ impl Panel {
         }
     }
 
-    /// 在本行里下移 `count` 格。
-    fn down(&mut self, count: u8) {
+    /// 在本行里右移 `count` 格。
+    fn right(&mut self, count: u8) {
         for _ in 0..count {
-            self.tap(KEY_DOWN);
+            self.tap(KEY_RIGHT);
         }
     }
 
-    /// 在本行里上移 `count` 格。
-    fn up(&mut self, count: u8) {
+    /// 在本行里左移 `count` 格。
+    fn left(&mut self, count: u8) {
         for _ in 0..count {
-            self.tap(KEY_UP);
+            self.tap(KEY_LEFT);
         }
     }
 
@@ -163,11 +164,11 @@ fn typing_then_confirming_writes_the_value() {
     panel.tap(KEY_OK); // q，光标留在原地
     panel.tap(KEY_OK); // 再打一个 q
     // 一路踩右端换行按钮下到功能行，再退回一格踩确定。
-    panel.down(ROW0_MAX - 1);
+    panel.right(ROW0_MAX - 1);
     panel.tap(KEY_OK); // 第 0 行 → 第 1 行
     panel.tap(KEY_OK); // 第 1 行 → 第 2 行
     panel.tap(KEY_OK); // 第 2 行 → 第 3 行，落在右端换行按钮
-    panel.up(ROW3_MAX - OK_COL);
+    panel.left(ROW3_MAX - OK_COL);
     panel.tap(KEY_OK);
     assert!(!panel.ui.line_input_open(&LINE_INPUT));
     assert!(NAME.with(|text| text == "qq"));
@@ -179,25 +180,47 @@ fn caps_lock_keeps_uppercase_until_toggled_off() {
     let _guard = exclusive();
     let mut panel = Panel::new();
     panel.open();
-    panel.down(ROW0_MAX - 1); // 第 0 行右端换行按钮
+    panel.right(ROW0_MAX - 1); // 第 0 行右端换行按钮
     panel.tap(KEY_OK);
     panel.tap(KEY_OK); // 下到第 2 行
-    panel.up(ROW2_MAX - 1); // 退回第 1 格，也就是大写锁定键
+    panel.left(ROW2_MAX - 1); // 退回第 1 格，也就是大写锁定键
     panel.tap(KEY_OK); // 开大写
     // 回到第 0 行的第一个字符键。
-    panel.up(1);
+    panel.left(1);
     panel.tap(KEY_OK);
     panel.tap(KEY_OK);
-    panel.down(1);
+    panel.right(1);
     panel.tap(KEY_OK); // Q
     panel.tap(KEY_OK); // 还是 Q，锁定不自动关
-    panel.down(ROW0_MAX - 1);
+    panel.right(ROW0_MAX - 1);
     panel.tap(KEY_OK);
     panel.tap(KEY_OK);
     panel.tap(KEY_OK);
-    panel.up(ROW3_MAX - OK_COL);
+    panel.left(ROW3_MAX - OK_COL);
     panel.tap(KEY_OK);
     assert!(NAME.with(|text| text == "QQ"));
+}
+
+#[test]
+fn up_and_down_jump_between_rows() {
+    let _guard = exclusive();
+    let mut panel = Panel::new();
+    panel.open();
+    panel.right(1); // (0, 2) 是 `w`
+    panel.tap(KEY_OK);
+    panel.tap(KEY_DOWN); // 跳到 (1, 2) 的 `s`
+    panel.tap(KEY_OK);
+    panel.tap(KEY_UP); // 回到 (0, 2) 的 `w`
+    panel.tap(KEY_OK);
+    // 一路下到功能行，右移到 `ok` 提交。
+    panel.tap(KEY_DOWN);
+    panel.tap(KEY_DOWN);
+    panel.tap(KEY_DOWN);
+    panel.right(2);
+    panel.tap(KEY_OK);
+    assert!(!panel.ui.line_input_open(&LINE_INPUT));
+    assert!(NAME.with(|text| text == "wsw"));
+    assert_eq!(panel.ui.poll_event(), Some(EVENT_NAME));
 }
 
 #[test]
@@ -207,14 +230,14 @@ fn backspace_drops_the_last_character() {
     panel.open();
     panel.tap(KEY_OK); // q，光标留在原地
     // 退格只在最后一行：先踩换行按钮下到第 2 行，再退回左边一格。
-    panel.down(ROW0_MAX - 1);
+    panel.right(ROW0_MAX - 1);
     panel.tap(KEY_OK);
     panel.tap(KEY_OK); // 到第 2 行右端的换行按钮
-    panel.up(1); // 左边一格是退格
+    panel.left(1); // 左边一格是退格
     panel.tap(KEY_OK);
-    panel.down(1); // 踩回换行按钮
+    panel.right(1); // 踩回换行按钮
     panel.tap(KEY_OK); // 下到功能行
-    panel.up(ROW3_MAX - OK_COL);
+    panel.left(ROW3_MAX - OK_COL);
     panel.tap(KEY_OK);
     assert!(NAME.with(|text| text.is_empty()));
 }
@@ -226,11 +249,11 @@ fn cancel_discards_the_buffer() {
     panel.open();
     NAME.set("keep");
     panel.tap(KEY_OK); // q，光标留在原地
-    panel.down(ROW0_MAX - 1); // 第 0 行右端换行按钮
+    panel.right(ROW0_MAX - 1); // 第 0 行右端换行按钮
     panel.tap(KEY_OK);
     panel.tap(KEY_OK);
     panel.tap(KEY_OK); // 下到功能行，落在右端换行按钮
-    panel.up(ROW3_MAX - ESC_COL);
+    panel.left(ROW3_MAX - ESC_COL);
     panel.tap(KEY_OK);
     assert!(!panel.ui.line_input_open(&LINE_INPUT));
     assert!(NAME.with(|text| text == "keep"));
@@ -254,11 +277,11 @@ fn a_long_press_types_instead_of_returning() {
         "a long press must not close the keyboard"
     );
     // 打出的是光标下的 `q`：走到 `ok` 提交看看。
-    panel.down(ROW0_MAX - 1);
+    panel.right(ROW0_MAX - 1);
     panel.tap(KEY_OK);
     panel.tap(KEY_OK);
     panel.tap(KEY_OK);
-    panel.up(ROW3_MAX - OK_COL);
+    panel.left(ROW3_MAX - OK_COL);
     panel.tap(KEY_OK);
     assert!(!panel.ui.line_input_open(&LINE_INPUT));
     assert!(NAME.with(|text| text == "q"), "the long press typed once");

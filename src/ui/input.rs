@@ -2,13 +2,14 @@
 
 use super::{KEY_DEBOUNCE_MS, KEY_OK_LONG_MS, KEY_REPEAT_DELAY_MS, KkUi};
 use crate::model::{
-    Input, InputAction, InputEvent, InputSource, KEY_DOWN, KEY_OK, KEY_UP, PageType,
+    Input, InputAction, InputEvent, InputSource, KEY_ALL, KEY_DOWN, KEY_LEFT, KEY_OK, KEY_RIGHT,
+    KEY_UP, PageType,
 };
 use crate::widgets::dialog;
 use crate::widgets::pages;
 
 /// 需要消抖的按键数，下标对应键位。
-const KEY_COUNT: usize = 3;
+const KEY_COUNT: usize = 5;
 /// 确定键在按键位里的下标。
 const OK_INDEX: usize = 2;
 /// 编码器连续转动的判定窗口：两次脉冲间隔不超过它就算连转。
@@ -86,7 +87,7 @@ impl KkUi<'_> {
         let mut press = 0u8;
         let mut release = 0u8;
         let mut repeat = 0u8;
-        let keys = input.keys & (KEY_UP | KEY_DOWN | KEY_OK);
+        let keys = input.keys & KEY_ALL;
         // 任何按键或编码器动作都算「还在用」，自动变暗与息屏由此计时。
         if keys != 0 || input.encoder_delta != 0 || !self.rt.keys_initialized {
             self.rt.last_input = now;
@@ -131,8 +132,8 @@ impl KkUi<'_> {
                         }
                     }
                 }
-                // 只有上下键支持长按重复。
-                if index < 2
+                // 除确定键外的方向键都支持长按重复。
+                if index != OK_INDEX
                     && key.stable
                     && key.candidate
                     && key.armed
@@ -197,25 +198,30 @@ impl KkUi<'_> {
             self.dispatch_input(event, now);
             return;
         }
-        if stable & (KEY_UP | KEY_DOWN) == (KEY_UP | KEY_DOWN) {
+
+        // 同轴两个方向同时按住时互相抵消，避免抖动。
+        if stable & (KEY_UP | KEY_DOWN) == (KEY_UP | KEY_DOWN)
+            || stable & (KEY_LEFT | KEY_RIGHT) == (KEY_LEFT | KEY_RIGHT)
+        {
             return;
         }
-        if (press | repeat) & KEY_UP != 0 {
-            event.action = InputAction::Up;
-            event.source = if repeat & KEY_UP != 0 {
-                InputSource::Repeat
-            } else {
-                InputSource::Press
-            };
-            self.dispatch_input(event, now);
-        } else if (press | repeat) & KEY_DOWN != 0 {
-            event.action = InputAction::Down;
-            event.source = if repeat & KEY_DOWN != 0 {
-                InputSource::Repeat
-            } else {
-                InputSource::Press
-            };
-            self.dispatch_input(event, now);
+
+        for (bit, action) in [
+            (KEY_LEFT, InputAction::Left),
+            (KEY_RIGHT, InputAction::Right),
+            (KEY_UP, InputAction::Up),
+            (KEY_DOWN, InputAction::Down),
+        ] {
+            if (press | repeat) & bit != 0 {
+                event.action = action;
+                event.source = if repeat & bit != 0 {
+                    InputSource::Repeat
+                } else {
+                    InputSource::Press
+                };
+                self.dispatch_input(event, now);
+                return;
+            }
         }
     }
 
@@ -225,6 +231,9 @@ impl KkUi<'_> {
             dialog::input(&mut self.rt, event, now);
             return;
         }
+
+        // 页面没有左右语义，左右与上下等价。
+        let event = event.as_vertical();
         match self.rt.current_page_type() {
             PageType::Home => pages::home_input(&mut self.rt, event, now),
             PageType::Menu => pages::menu_input(&mut self.rt, event, now),

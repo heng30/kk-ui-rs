@@ -99,6 +99,7 @@ pub(crate) fn info_input(rt: &mut Runtime, event: InputEvent, now: u32) {
         InputAction::Up => info_move(rt, -1, event.steps, now),
         InputAction::Down => info_move(rt, 1, event.steps, now),
         InputAction::Back => _ = rt.navigate_back(now),
+        InputAction::Left | InputAction::Right => {} // 左右在分发前已折成上下，页面收不到。
     }
 }
 

@@ -371,6 +371,13 @@ pub(crate) fn input(rt: &mut Runtime, event: InputEvent, now: u32) {
         return;
     }
 
+    // 只有单行输入框用左右，其余弹窗把左右当上下。
+    let event = if rt.overlay.kind == OverlayType::LineInput {
+        event
+    } else {
+        event.as_vertical()
+    };
+
     if event.action == InputAction::Back {
         match rt.overlay.kind {
             // 加载弹窗只能由应用关闭，返回键也不响应。

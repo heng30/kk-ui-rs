@@ -59,6 +59,7 @@ pub(crate) fn edit(rt: &mut Runtime, event: InputEvent, now: u32) {
         InputAction::Up => move_cursor(rt, -steps, now),
         InputAction::Down => move_cursor(rt, steps, now),
         InputAction::Back => {} // 返回已在 `dialog::input` 拦截，不会走到这里。
+        InputAction::Left | InputAction::Right => {} // 左右在分发前已折成上下。
     }
 }
 
