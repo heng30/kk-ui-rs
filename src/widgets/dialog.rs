@@ -594,7 +594,7 @@ pub(crate) fn draw(rt: &mut Runtime<'_>) {
         rt.frame.set_draw_mode(DrawMode::Xor);
         rt.frame.draw_rbox(
             round_q8(focus_x),
-            round_q8(focus_y),
+            round_q8(focus_y) + rt.press_sink_raw(),
             round_q8(focus_w) as u16,
             round_q8(focus_h) as u16,
             3,

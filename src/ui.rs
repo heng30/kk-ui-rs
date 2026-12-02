@@ -262,6 +262,18 @@ impl<'a> KkUi<'a> {
         self.rt.transition_kind = kind;
     }
 
+    /// 开/关按键按下时的焦点下沉反馈；默认关闭，需要时由应用自己打开。
+    ///
+    /// 关闭后焦点框不再随按键位移；已经压下去的会立刻弹回，不会停在半沉状态。
+    pub fn set_press_sink(&mut self, enabled: bool) {
+        self.rt.set_press_sink(enabled);
+    }
+
+    /// 按压下沉反馈是否开启。
+    pub fn press_sink_enabled(&self) -> bool {
+        self.rt.press_sink_on
+    }
+
     /// 当前界面语言。
     pub fn locale(&self) -> Locale {
         locale()

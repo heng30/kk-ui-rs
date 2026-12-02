@@ -1,6 +1,6 @@
 //! 按键消抖、长按重复与编码器归一化。
 
-use super::{KEY_DEBOUNCE_MS, KEY_OK_LONG_MS, KEY_REPEAT_DELAY_MS, KkUi};
+use super::{KEY_DEBOUNCE_MS, KEY_OK_LONG_MS, KEY_REPEAT_DELAY_MS, KkUi, SPRING_CHIP};
 use crate::model::{
     Input, InputAction, InputEvent, InputSource, KEY_ALL, KEY_DOWN, KEY_LEFT, KEY_OK, KEY_RIGHT,
     KEY_UP, PageType,
@@ -153,6 +153,15 @@ impl KkUi<'_> {
             }
         }
         self.rt.blocked_keys &= stable;
+
+        // 按压下沉：任意键按住就把焦点内容压下去，松开弹回；转场期间也照常反馈。
+        if self.rt.press_sink_on {
+            self.rt.press.set(if stable != 0 { 256 } else { 0 });
+            if self.rt.press.step(self.rt.dt_ms, SPRING_CHIP) {
+                self.rt.dirty = true;
+            }
+        }
+
         if self.rt.transition.active {
             self.rt.blocked_keys |= stable;
             self.rt.keys[OK_INDEX].ok_pending = false;

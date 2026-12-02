@@ -11,7 +11,7 @@ use super::timer::{TIMER_SLOTS, Timer};
 use super::{
     BitsAnimation, ChipAnimation, Deferred, DeferredType, EVENT_QUEUE_LENGTH, ErrorInfo,
     HomeAnimation, LABEL_MARQUEE_SLOTS, ListAnimation, MarqueeState, MenuRoll, PAGE_HASH_MAX,
-    PageState, Status,
+    PageState, Spring, Status,
 };
 use crate::gfx::Frame;
 use crate::model::{
@@ -43,6 +43,10 @@ pub struct Runtime<'a> {
     pub(crate) chip: ChipAnimation,
     /// 位掩码行的游标与翻转反馈。
     pub(crate) bits: BitsAnimation,
+    /// 是否启用按压下沉反馈（默认关），见 [`KkUi::set_press_sink`][crate::KkUi::set_press_sink]。
+    pub(crate) press_sink_on: bool,
+    /// 按压下沉：按住任意键时焦点内容向下沉 2 px。
+    pub(crate) press: Spring,
     /// 菜单行的跑马灯。
     pub(crate) marquee: MarqueeState,
     /// 页标题的跑马灯（菜单页与信息页一次只有一页在画，共用一个）。
@@ -153,6 +157,8 @@ impl<'a> Runtime<'a> {
             list_anim: ListAnimation::default(),
             chip: ChipAnimation::EMPTY,
             bits: BitsAnimation::EMPTY,
+            press: Spring::REST,
+            press_sink_on: false,
             marquee: MarqueeState::EMPTY,
             title_marquee: MarqueeState::EMPTY,
             label_marquee: [MarqueeState::EMPTY; LABEL_MARQUEE_SLOTS],
@@ -161,14 +167,7 @@ impl<'a> Runtime<'a> {
             menu_roll: MenuRoll::EMPTY,
             dt_ms: 0,
             overlay: Overlay::EMPTY,
-            toast: Toast {
-                text: "",
-                shown_at: 0,
-                expires_at: 0,
-                phase_q12: 0,
-                visible: false,
-                closing: false,
-            },
+            toast: Toast::EMPTY,
             deferred: Deferred {
                 kind: DeferredType::None,
                 row: None,
@@ -260,6 +259,36 @@ impl<'a> Runtime<'a> {
         &mut self.frame
     }
 
+    /// 页面焦点内容的按压下沉像素数，最多 2 px。
+    ///
+    /// 有弹窗占用输入时恒为 0：按键落在弹窗上，底下的焦点行不该跟着一起沉。
+    pub(crate) fn press_sink(&self) -> i16 {
+        if self.overlay.kind != OverlayType::None {
+            return 0;
+        }
+        self.press_sink_raw()
+    }
+
+    /// 不看覆盖层的按压下沉像素数，弹窗自己的焦点框用它；关掉反馈时恒为 0。
+    pub(crate) fn press_sink_raw(&self) -> i16 {
+        if !self.press_sink_on {
+            return 0;
+        }
+        super::round_q8(self.press.value_q8() * 2)
+    }
+
+    /// 开/关按压下沉反馈；关掉时立刻把弹簧归位，不会留在半沉状态。
+    pub(crate) fn set_press_sink(&mut self, enabled: bool) {
+        if self.press_sink_on == enabled {
+            return;
+        }
+        self.press_sink_on = enabled;
+        if !enabled {
+            self.press.jump(0);
+        }
+        self.dirty = true;
+    }
+
     /// 当前页面句柄；尚未初始化时为 `None`。
     pub fn current_page(&self) -> Option<&'static PageRoute> {
         self.current.page
@@ -286,6 +315,7 @@ impl<'a> Runtime<'a> {
         self.list_anim.active = false;
         self.chip = ChipAnimation::EMPTY;
         self.bits = BitsAnimation::EMPTY;
+        self.press = Spring::REST;
         self.marquee = MarqueeState::EMPTY;
         self.title_marquee = MarqueeState::EMPTY;
         self.label_marquee = [MarqueeState::EMPTY; LABEL_MARQUEE_SLOTS];
@@ -293,8 +323,7 @@ impl<'a> Runtime<'a> {
         self.dialog_body_marquee = [MarqueeState::EMPTY; 2];
         self.menu_roll = MenuRoll::EMPTY;
         self.overlay = Overlay::EMPTY;
-        self.toast.visible = false;
-        self.toast.closing = false;
+        self.toast = Toast::EMPTY;
         self.blocked_keys = 0;
         self.reject_flash = 0;
         self.page_hashes_valid = false;

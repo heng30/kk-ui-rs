@@ -474,11 +474,14 @@ pub(crate) fn menu_draw(
         .set_clip(clip_x, MENU_HEADER_HEIGHT, clip_width, content_height);
     for visible in 0..visible_count {
         let item_index = menu_visible_to_item(page, visible);
-        let y = MENU_HEADER_HEIGHT + visible as i16 * ROW_PITCH - (scroll / 256) as i16;
+        let focused = is_current && item_index == state.selected;
+        let sink = if focused { rt.press_sink() } else { 0 };
+        let y = MENU_HEADER_HEIGHT + visible as i16 * ROW_PITCH - (scroll / 256) as i16 + sink;
         if y >= MENU_HEADER_HEIGHT + rows as i16 * ROW_PITCH || y + ROW_PITCH <= MENU_HEADER_HEIGHT
         {
             continue;
         }
+
         if item_index == page.items.len() as u16 {
             menu_content_clip(
                 rt,
@@ -497,7 +500,6 @@ pub(crate) fn menu_draw(
         }
         let item = &page.items[item_index as usize];
         let normal = menu_item_state(page, item_index) == ItemState::Normal;
-        let focused = is_current && item_index == state.selected;
         let mut buffer = [0u8; 20];
         let value = menu_value(rt, item, &mut buffer);
         if let MenuAction::Chip(binding) = item.action {
@@ -683,7 +685,7 @@ pub(crate) fn menu_draw(
     rt.frame.set_draw_mode(DrawMode::Xor);
     rt.frame.draw_rbox(
         3 + x_offset,
-        MENU_HEADER_HEIGHT + (focus / 256) as i16,
+        MENU_HEADER_HEIGHT + (focus / 256) as i16 + rt.press_sink(),
         (screen_width - 10) as u16,
         ROW_HEIGHT as u16,
         3,

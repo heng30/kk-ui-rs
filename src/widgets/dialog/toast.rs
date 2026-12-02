@@ -5,15 +5,35 @@ use crate::ui::{Q12_ONE, Runtime, Status, TOAST_MS, ease_q12};
 use crate::widgets::utils::draw_centered;
 
 /// 打开 Toast；`duration` 为 0 时用默认时长。
+///
+/// 已经有提示在显示时入队，等当前这条读完再换上，不会把它顶掉；队列满时返回 [`Status::QueueFull`]。
 pub(crate) fn open(rt: &mut Runtime, text: &'static str, duration: u32, now: u32) -> Status {
     if super::dialog_active(rt) {
         return Status::Busy;
     }
-    let duration = if duration == 0 {
+    let duration = normalize(duration);
+    if rt.toast.visible {
+        return if rt.toast.push(text, duration) {
+            Status::Ok
+        } else {
+            Status::QueueFull
+        };
+    }
+    show(rt, text, duration, now);
+    Status::Ok
+}
+
+/// 时长缺省值与上限。
+fn normalize(duration: u32) -> u32 {
+    if duration == 0 {
         1500
     } else {
         duration.min(i32::MAX as u32)
-    };
+    }
+}
+
+/// 从滑入位置开始显示一条提示。
+fn show(rt: &mut Runtime, text: &'static str, duration: u32, now: u32) {
     rt.toast.text = text;
     rt.toast.shown_at = now;
     rt.toast.expires_at = now.wrapping_add(duration);
@@ -21,15 +41,22 @@ pub(crate) fn open(rt: &mut Runtime, text: &'static str, duration: u32, now: u32
     rt.toast.visible = true;
     rt.toast.closing = false;
     rt.dirty = true;
-    Status::Ok
 }
 
-/// Toast 动画：先滑入，到期后滑出。
+/// Toast 动画：先滑入，到期后滑出；排队中的下一条在当前这条读完时接上。
 pub(crate) fn animate(rt: &mut Runtime, now: u32) {
     if !rt.toast.visible {
         return;
     }
     if !rt.toast.closing && (now.wrapping_sub(rt.toast.expires_at) as i32) >= 0 {
+        // 先看队列：还有下一条就直接换文案继续显示，不白跑一趟滑出动画。
+        if let Some((text, duration)) = rt.toast.pop() {
+            rt.toast.text = text;
+            rt.toast.shown_at = now;
+            rt.toast.expires_at = now.wrapping_add(duration);
+            rt.dirty = true;
+            return;
+        }
         rt.toast.closing = true;
         rt.toast.shown_at = now;
     }
@@ -38,7 +65,11 @@ pub(crate) fn animate(rt: &mut Runtime, now: u32) {
         rt.toast.phase_q12 = Q12_ONE - p;
         rt.dirty = true;
         if p == Q12_ONE {
-            rt.toast.visible = false;
+            // 滑出完毕后如果又积了提示（显示期间入队的），接着从底部重新滑入。
+            match rt.toast.pop() {
+                Some((text, duration)) => show(rt, text, duration, now),
+                None => rt.toast.visible = false,
+            }
         }
     } else if rt.toast.phase_q12 < Q12_ONE {
         rt.toast.phase_q12 = ease_q12(now.wrapping_sub(rt.toast.shown_at), TOAST_MS);

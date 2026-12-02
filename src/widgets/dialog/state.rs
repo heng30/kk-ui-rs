@@ -9,6 +9,11 @@ use crate::model::{
 use crate::ui::Q12_ONE;
 use crate::widgets::roll::Roll;
 
+/// 排在当前提示后面等待显示的条数。
+///
+/// shortcut: 定长队列，满了就丢最新的那条；要更长的队列得改成环形缓冲或动态分配。
+pub(crate) const TOAST_QUEUE_LEN: usize = 3;
+
 /// 覆盖层类型。
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum OverlayType {
@@ -178,4 +183,47 @@ pub(crate) struct Toast {
     pub visible: bool,
     /// 是否正在滑出。
     pub closing: bool,
+    /// 排队等待的提示：`(文案, 时长)`，先进先出。
+    pub queue: [(&'static str, u32); TOAST_QUEUE_LEN],
+    /// 队列头部下标。
+    pub queue_head: u8,
+    /// 队列内条数。
+    pub queue_len: u8,
+}
+
+impl Toast {
+    /// 静止状态。
+    pub(crate) const EMPTY: Self = Self {
+        text: "",
+        shown_at: 0,
+        expires_at: 0,
+        phase_q12: 0,
+        visible: false,
+        closing: false,
+        queue: [("", 0); TOAST_QUEUE_LEN],
+        queue_head: 0,
+        queue_len: 0,
+    };
+
+    /// 入队一条提示；队列满时返回 `false`。
+    pub(crate) fn push(&mut self, text: &'static str, duration: u32) -> bool {
+        if self.queue_len as usize >= TOAST_QUEUE_LEN {
+            return false;
+        }
+        let slot = (self.queue_head as usize + self.queue_len as usize) % TOAST_QUEUE_LEN;
+        self.queue[slot] = (text, duration);
+        self.queue_len += 1;
+        true
+    }
+
+    /// 取出一条排队中的提示。
+    pub(crate) fn pop(&mut self) -> Option<(&'static str, u32)> {
+        if self.queue_len == 0 {
+            return None;
+        }
+        let entry = self.queue[self.queue_head as usize];
+        self.queue_head = ((self.queue_head as usize + 1) % TOAST_QUEUE_LEN) as u8;
+        self.queue_len -= 1;
+        Some(entry)
+    }
 }

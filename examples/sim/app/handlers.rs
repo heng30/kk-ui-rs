@@ -81,6 +81,7 @@ fn reset_parameters() {
     SHOW_ITEM.set(true);
     DISABLE_ITEM.set(false);
     FADE_TRANSITION.set(false);
+    PRESS_SINK.set(false);
     LEVEL.set(1);
     CHANNELS.set(0b0101);
     REFRESH_INDEX.set(1);
@@ -151,6 +152,7 @@ pub fn reset(ui: &mut KkUi<'_>, now: u32) {
     LOADING_UNTIL.set(0);
     apply_component_state(ui);
     apply_transition(ui);
+    apply_press_sink(ui);
     // 演示电源阶段：闲置 10 s 变暗、30 s 息屏，监控页每秒报告一次。
     ui.set_power_timeouts(DIM_AFTER_MS, SLEEP_AFTER_MS);
     ui.invalidate();
@@ -182,6 +184,11 @@ pub fn update(ui: &mut KkUi<'_>, now: u32) {
         update_power_text(ui);
         ui.invalidate();
     }
+}
+
+/// 把当前开关同步到运行时的按压下沉反馈。
+fn apply_press_sink(ui: &mut KkUi<'_>) {
+    ui.set_press_sink(PRESS_SINK.get());
 }
 
 /// 把当前开关同步到运行时转场效果。
@@ -239,6 +246,7 @@ pub fn process_events(ui: &mut KkUi<'_>) {
                 refresh_parameter_texts();
                 apply_component_state(ui);
                 apply_transition(ui);
+                apply_press_sink(ui);
                 ui.invalidate();
                 report_brightness_unsupported(ui);
             }
@@ -246,6 +254,12 @@ pub fn process_events(ui: &mut KkUi<'_>) {
                 ui.show_message(PHRASE_CLOSE_HINT.get(), EVENT_MESSAGE_ACKNOWLEDGED);
             }
             EVENT_SHOW_TOAST => toast(ui, PHRASE_TOAST_DEMO.get(), 0),
+            // 连发三条：第一条立即显示，后两条排队，读完一条换下一条。
+            EVENT_SHOW_TOAST_QUEUE => {
+                toast(ui, PHRASE_QUEUE_ONE.get(), 0);
+                toast(ui, PHRASE_QUEUE_TWO.get(), 0);
+                toast(ui, PHRASE_QUEUE_THREE.get(), 0);
+            }
             EVENT_SHOW_LOADING => {
                 if ui.show_loading(PHRASE_LOADING.get()) == Status::Ok {
                     LOADING_UNTIL.set(APP_NOW.get().wrapping_add(LOADING_MS));
@@ -281,6 +295,10 @@ pub fn process_events(ui: &mut KkUi<'_>) {
             EVENT_TRANSITION_CHANGED => {
                 apply_transition(ui);
                 toast(ui, PHRASE_TRANSITION_SWITCHED.get(), 0);
+            }
+            EVENT_PRESS_SINK_CHANGED => {
+                apply_press_sink(ui);
+                ui.invalidate();
             }
             EVENT_LEVEL_CHANGED | EVENT_CHANNELS_CHANGED | EVENT_REFRESH_CHANGED => {
                 if event == EVENT_LEVEL_CHANGED {

@@ -40,6 +40,8 @@ kk_ui::event_ids! {
     EVENT_ADVANCED_ACTION,
     /// 事件：弹出 Toast。
     EVENT_SHOW_TOAST,
+    /// 事件：连发三条 Toast。
+    EVENT_SHOW_TOAST_QUEUE,
     /// 事件：弹出加载弹窗。
     EVENT_SHOW_LOADING,
     /// 事件：分段档位改变。
@@ -52,6 +54,8 @@ kk_ui::event_ids! {
     EVENT_DEVICE_NAME_CHANGED,
     /// 事件：转场效果改变。
     EVENT_TRANSITION_CHANGED,
+    /// 事件：按压下沉开关改变。
+    EVENT_PRESS_SINK_CHANGED,
     /// 事件：演示页的定时器到点。
     EVENT_TIMER_TICK,
     /// 事件：把设置写进模拟 flash。
@@ -79,6 +83,8 @@ kk_ui::shared! {
     DISABLE_ITEM: bool = false,
     /// 页面转场是否用淡入淡出。
     FADE_TRANSITION: bool = false,
+    /// 按键按下时焦点是否下沉。
+    PRESS_SINK: bool = false,
     /// 界面语言是否切到中文。
     CHINESE: bool = true,
     /// 演示页定时器已触发的次数。
@@ -178,6 +184,16 @@ kk_ui::phrases! {
     PHRASE_ARROWS = ("Arrows", "箭头"),
     /// 转圈图标标签。
     PHRASE_SPINNER = ("Spinner", "转圈"),
+    /// 笔划图标标签。
+    PHRASE_STROKES = ("Stroke", "笔划"),
+    /// 连发提示按钮。
+    PHRASE_QUEUE = ("Queue x3", "连发三条"),
+    /// 连发提示的第一条。
+    PHRASE_QUEUE_ONE = ("First toast", "第一条提示"),
+    /// 连发提示的第二条。
+    PHRASE_QUEUE_TWO = ("Second toast", "第二条提示"),
+    /// 连发提示的第三条。
+    PHRASE_QUEUE_THREE = ("Third toast", "第三条提示"),
 }
 
 kk_ui::texts! {
@@ -232,7 +248,7 @@ kk_ui::menu_states! {
     /// 设置页条目状态（压缩成 2 bit 一项）。
     SETTINGS_STATES = [0, 0],
     /// 演示页条目状态。
-    COMPONENT_STATES = [0, 0, 0],
+    COMPONENT_STATES = [0, 0, 0, 0],
 }
 
 /// 页面：首页。
@@ -329,6 +345,12 @@ pub(super) static BOOL_FADE: BoolBinding = BoolBinding {
     value: &FADE_TRANSITION,
     changed_event: EVENT_TRANSITION_CHANGED,
 };
+/// 开关编辑器绑定：按压下沉。
+pub(super) static BOOL_PRESS_SINK: BoolBinding = BoolBinding {
+    title: Phrase::new("Press sink", "按压下沉"),
+    value: &PRESS_SINK,
+    changed_event: EVENT_PRESS_SINK_CHANGED,
+};
 
 /// 分段单选绑定：音频档位。
 pub(super) static CHIP_LEVEL: ChipBinding = ChipBinding {
@@ -424,7 +446,7 @@ pub(super) static HOME_ITEMS: [HomeItem; 7] = [
     },
 ];
 
-pub(super) static SETTINGS_ITEMS: [MenuItem; 6] = [
+pub(super) static SETTINGS_ITEMS: [MenuItem; 7] = [
     MenuItem {
         label: Phrase::new("Brightness", "屏幕亮度"),
         action: MenuAction::Int(&INT_BRIGHTNESS),
@@ -442,6 +464,10 @@ pub(super) static SETTINGS_ITEMS: [MenuItem; 6] = [
         action: MenuAction::Bool(&BOOL_FADE),
     },
     MenuItem {
+        label: Phrase::new("Press sink", "按压下沉"),
+        action: MenuAction::Bool(&BOOL_PRESS_SINK),
+    },
+    MenuItem {
         label: Phrase::new("Language", "界面语言"),
         action: MenuAction::Bool(&BOOL_CHINESE),
     },
@@ -451,7 +477,7 @@ pub(super) static SETTINGS_ITEMS: [MenuItem; 6] = [
     },
 ];
 
-pub(super) static COMPONENT_ITEMS: [MenuItem; 12] = [
+pub(super) static COMPONENT_ITEMS: [MenuItem; 13] = [
     MenuItem {
         label: Phrase::new("Icons", "图标"),
         action: MenuAction::Page(&ROUTE_ICONS),
@@ -499,6 +525,10 @@ pub(super) static COMPONENT_ITEMS: [MenuItem; 12] = [
     MenuItem {
         label: Phrase::new("Toast", "Toast"),
         action: MenuAction::Event(EVENT_SHOW_TOAST),
+    },
+    MenuItem {
+        label: PHRASE_QUEUE,
+        action: MenuAction::Event(EVENT_SHOW_TOAST_QUEUE),
     },
 ];
 
@@ -588,11 +618,12 @@ pub(super) static ABOUT_ROWS: [InfoRow; 6] = [
 ];
 
 pub(super) static INT_BINDINGS: [&IntBinding; 2] = [&INT_BRIGHTNESS, &INT_INTERVAL];
-pub(super) static BOOL_BINDINGS: [&BoolBinding; 5] = [
+pub(super) static BOOL_BINDINGS: [&BoolBinding; 6] = [
     &BOOL_SWITCH,
     &BOOL_SHOW_ITEM,
     &BOOL_DISABLE_ITEM,
     &BOOL_FADE,
+    &BOOL_PRESS_SINK,
     &BOOL_CHINESE,
 ];
 pub(super) static CONFIRM_DESCS: [&ConfirmDesc; 1] = [&CONFIRM_RESET];

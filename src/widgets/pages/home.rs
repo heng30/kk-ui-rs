@@ -205,9 +205,12 @@ pub(crate) fn home_draw(
                 + x_offset;
             rt.frame.draw_text(text_x, 46 + dy, item.label.get());
         }
+
+        // 按住按键时标签框与文字一起下沉，松开弹回。
+        let sink = if is_current { rt.press_sink() } else { 0 };
         rt.frame.set_draw_mode(DrawMode::Xor);
         rt.frame
-            .draw_rbox(label_left, 44 + dy, label_width as u16, 20, 3);
+            .draw_rbox(label_left, 44 + dy + sink, label_width as u16, 20, 3);
         rt.frame.set_draw_mode(DrawMode::Set);
     }
     rt.frame.reset_clip();

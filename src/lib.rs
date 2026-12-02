@@ -42,9 +42,9 @@ pub use ui::{
     isqrt, locale, set_locale, sin_q12,
 };
 pub use widgets::{
-    Scrollbar, TAB_INDICATOR_MS, TabBar, draw_battery, draw_caret, draw_chevron, draw_close,
-    draw_drop_shadow, draw_focus, draw_progress_bar, draw_spinner, draw_switch, draw_tab_bar,
-    draw_wifi, draw_xbm, icons, utils::format_int,
+    Scrollbar, StrokeIcon, TAB_INDICATOR_MS, TabBar, draw_battery, draw_caret, draw_chevron,
+    draw_close, draw_drop_shadow, draw_focus, draw_progress_bar, draw_spinner, draw_stroke_icon,
+    draw_switch, draw_tab_bar, draw_wifi, draw_xbm, icons, utils::format_int,
 };
 
 #[cfg(feature = "anim-icons")]

@@ -178,6 +178,108 @@ pub fn draw_spinner(frame: &mut Frame<'_>, cx: i16, cy: i16, radius: i16, phase:
     }
 }
 
+/// 按段表逐段画出的笔划图标。
+///
+/// 每段是一个矩形，按顺序画；进度从 0 到 4096，画到第几段就停在哪一段。
+/// 段表互不重叠，所以用异或模式画也不会互相抵消。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum StrokeIcon {
+    /// 对勾。
+    Check,
+    /// 叉。
+    Cross,
+    /// 警告三角。
+    Warn,
+    /// 问号。
+    Ask,
+}
+
+impl StrokeIcon {
+    /// 段表：每段 `(x, y, 宽, 高)`，相对图标左上角。
+    fn segments(self) -> &'static [(i8, i8, u8, u8)] {
+        match self {
+            // 左下到右上的一条折线。
+            StrokeIcon::Check => &[
+                (0, 3, 2, 1),
+                (1, 4, 2, 1),
+                (2, 5, 2, 1),
+                (3, 4, 2, 1),
+                (4, 3, 2, 1),
+                (5, 2, 2, 1),
+                (6, 1, 2, 1),
+            ],
+            // 两条 2 px 斜臂先左后右，中心拆成上下两段。
+            StrokeIcon::Cross => &[
+                (0, 0, 2, 1),
+                (1, 1, 2, 1),
+                (2, 2, 3, 1),
+                (4, 4, 2, 1),
+                (5, 5, 2, 1),
+                (5, 0, 2, 1),
+                (4, 1, 2, 1),
+                (2, 3, 3, 1),
+                (1, 4, 2, 1),
+                (0, 5, 2, 1),
+            ],
+            // 空心三角轮廓一圈，最后是感叹号的竖条与点。
+            StrokeIcon::Warn => &[
+                (3, 0, 2, 1),
+                (2, 1, 1, 1),
+                (2, 2, 1, 1),
+                (1, 3, 1, 1),
+                (1, 4, 1, 1),
+                (0, 5, 1, 1),
+                (0, 6, 1, 1),
+                (0, 7, 2, 1),
+                (2, 7, 2, 1),
+                (4, 7, 2, 1),
+                (6, 7, 2, 1),
+                (7, 6, 1, 1),
+                (7, 5, 1, 1),
+                (6, 4, 1, 1),
+                (6, 3, 1, 1),
+                (5, 2, 1, 1),
+                (5, 1, 1, 1),
+                (3, 2, 2, 2),
+                (3, 5, 2, 1),
+            ],
+            // 顶弧、右下钩、斜收，最后一个点。
+            StrokeIcon::Ask => &[
+                (1, 0, 4, 1),
+                (0, 1, 2, 1),
+                (4, 1, 2, 1),
+                (4, 2, 2, 1),
+                (3, 3, 2, 1),
+                (2, 4, 2, 1),
+                (2, 6, 2, 1),
+            ],
+        }
+    }
+
+    /// 段数，调用方按它算进度。
+    pub fn segment_count(self) -> usize {
+        self.segments().len()
+    }
+}
+
+/// 按进度画笔划图标；`x` / `y` 是图标左上角，`progress_q12` 是 0..=4096 的笔划进度。
+///
+/// 沿用当前的绘制模式，所以画在实心卡片上时调用方要自己切到异或或清零。
+pub fn draw_stroke_icon(
+    frame: &mut Frame<'_>,
+    x: i16,
+    y: i16,
+    icon: StrokeIcon,
+    progress_q12: u16,
+) {
+    let segments = icon.segments();
+    let total = segments.len() as i32;
+    let drawn = total * progress_q12.min(4096) as i32 / 4096;
+    for &(sx, sy, w, h) in &segments[..drawn as usize] {
+        frame.draw_box(x + sx as i16, y + sy as i16, w as u16, h as u16);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -298,6 +400,35 @@ mod tests {
         assert!(lit(&off) < lit(&on), "the slash eats into the arcs");
         assert!(lit(&off) > 0, "the arcs stay visible around the slash");
         assert_ne!(on, off, "the two states must differ");
+    }
+
+    #[test]
+    fn stroke_icons_draw_more_as_progress_grows() {
+        for icon in [
+            StrokeIcon::Check,
+            StrokeIcon::Cross,
+            StrokeIcon::Warn,
+            StrokeIcon::Ask,
+        ] {
+            let empty = lit(16, 16, |frame| draw_stroke_icon(frame, 4, 4, icon, 0));
+            let half = lit(16, 16, |frame| draw_stroke_icon(frame, 4, 4, icon, 2048));
+            let full = lit(16, 16, |frame| draw_stroke_icon(frame, 4, 4, icon, 4096));
+            assert_eq!(empty, 0, "{icon:?} draws nothing at zero progress");
+            assert!(half < full, "{icon:?}: {half} < {full}");
+            assert!(half > 0, "{icon:?} draws something at half progress");
+        }
+    }
+
+    #[test]
+    fn every_stroke_icon_has_segments() {
+        for icon in [
+            StrokeIcon::Check,
+            StrokeIcon::Cross,
+            StrokeIcon::Warn,
+            StrokeIcon::Ask,
+        ] {
+            assert!(icon.segment_count() > 0);
+        }
     }
 
     #[test]
