@@ -105,7 +105,7 @@ pub fn set_font(glyphs: &'static Glyphs) {
 }
 
 /// 读当前字体；指针只可能来自 [`set_font`] 的 `&'static`，存在期间永远有效。
-fn current() -> Option<&'static Glyphs> {
+pub(crate) fn current() -> Option<&'static Glyphs> {
     let glyphs = CURRENT.load(Ordering::Relaxed);
     if !glyphs.is_null() {
         // SAFETY: 指针来自 set_font 存入的 &'static Glyphs，生命周期与程序一致。

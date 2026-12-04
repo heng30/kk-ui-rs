@@ -3,6 +3,7 @@
 //! 一个组件一个文件，全部只依赖 [`crate::gfx::Frame`]；复合组件（弹窗）自带子目录，
 //! 由子目录的 `mod.rs` 会话状态与分发，具体弹窗按类型分文件。
 
+mod flip;
 mod focus;
 mod progress_bar;
 mod scrollbar;
@@ -20,6 +21,7 @@ pub(crate) mod roll;
 pub(crate) mod toggle;
 pub(crate) mod utils;
 
+pub use flip::{FLIP_MAX, FLIP_MS, Flip, FlipStyle};
 pub use focus::draw_focus;
 pub use icons::{
     StrokeIcon, draw_battery, draw_caret, draw_chevron, draw_close, draw_spinner, draw_stroke_icon,

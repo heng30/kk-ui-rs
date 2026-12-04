@@ -11,6 +11,7 @@ use kk_ui::{
 };
 
 use super::anims::Anims;
+use super::flip::FlipPage;
 use super::gadgets::Gadgets;
 use super::icons::Icons;
 use super::math::MathPage;
@@ -170,6 +171,10 @@ kk_ui::phrases! {
     PHRASE_TITLE_GADGETS = ("Gadgets", "控件"),
     /// 图标页标题。
     PHRASE_TITLE_ICONS = ("Icons", "图标"),
+    /// 翻页数字页标题。
+    PHRASE_TITLE_FLIP = ("Flip digits", "翻页数字"),
+    /// 翻页数字页底部提示。
+    PHRASE_FLIP_HINT = ("OK back", "确定返回"),
     /// 进度条标签。
     PHRASE_PROGRESS = ("Progress", "进度"),
     /// 滚动条标签。
@@ -293,6 +298,8 @@ pub(super) static ROUTE_GADGETS: PageRoute = PageRoute::Custom(&GADGETS);
 pub(super) static ROUTE_ANIMS: PageRoute = PageRoute::Custom(&ANIMS);
 /// 页面：运行时演示。
 pub(super) static ROUTE_RUNTIME: PageRoute = PageRoute::Custom(&RUNTIME_PAGE);
+/// 页面：翻页数字演示。
+pub(super) static ROUTE_FLIP: PageRoute = PageRoute::Custom(&FLIP);
 
 /// 整数编辑器绑定：屏幕亮度。
 pub(super) static INT_BRIGHTNESS: IntBinding = IntBinding {
@@ -477,7 +484,7 @@ pub(super) static SETTINGS_ITEMS: [MenuItem; 7] = [
     },
 ];
 
-pub(super) static COMPONENT_ITEMS: [MenuItem; 13] = [
+pub(super) static COMPONENT_ITEMS: [MenuItem; 14] = [
     MenuItem {
         label: Phrase::new("Icons", "图标"),
         action: MenuAction::Page(&ROUTE_ICONS),
@@ -489,6 +496,10 @@ pub(super) static COMPONENT_ITEMS: [MenuItem; 13] = [
     MenuItem {
         label: Phrase::new("Runtime", "运行时"),
         action: MenuAction::Page(&ROUTE_RUNTIME),
+    },
+    MenuItem {
+        label: Phrase::new("Flip digits", "翻页数字"),
+        action: MenuAction::Page(&ROUTE_FLIP),
     },
     MenuItem {
         label: Phrase::new("Controls", "取值控件"),
@@ -635,8 +646,9 @@ pub(super) static ICONS: Icons = Icons::new();
 pub(super) static GADGETS: Gadgets = Gadgets::new();
 pub(super) static ANIMS: Anims = Anims::new();
 pub(super) static RUNTIME_PAGE: RuntimePage = RuntimePage::new();
+pub(super) static FLIP: FlipPage = FlipPage::new();
 
-pub(super) static ROUTES: [&PageRoute; 12] = [
+pub(super) static ROUTES: [&PageRoute; 13] = [
     &ROUTE_HOME,
     &ROUTE_SETTINGS,
     &ROUTE_MONITOR,
@@ -649,6 +661,7 @@ pub(super) static ROUTES: [&PageRoute; 12] = [
     &ROUTE_GADGETS,
     &ROUTE_ANIMS,
     &ROUTE_RUNTIME,
+    &ROUTE_FLIP,
 ];
 
 /// 整个应用描述表。

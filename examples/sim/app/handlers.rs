@@ -100,7 +100,7 @@ fn apply_component_state(ui: &mut KkUi<'_>) {
         ItemState::Normal
     };
     // 「操作示例」是演示页里被隐藏 / 禁用演示的那一行。
-    ui.set_menu_item_state(&ROUTE_COMPONENTS, 10, state);
+    ui.set_menu_item_state(&ROUTE_COMPONENTS, 11, state);
 }
 
 /// 弹 Toast；覆盖层占用时留到下一帧补发。

@@ -4,6 +4,7 @@
 
 mod anims;
 mod autoplay;
+mod flip;
 mod gadgets;
 mod handlers;
 mod icons;
